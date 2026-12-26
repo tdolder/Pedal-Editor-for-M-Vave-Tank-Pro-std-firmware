@@ -3,7 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 APP="Pedal Editor by Mr.Tee.app"; NEW="$(mktemp -d)/$APP"; mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources"
-swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos13.0" -o "$NEW/Contents/MacOS/TankProEditor" main.swift
+PARTS="$(mktemp -d)"   # one app for Apple silicon and Intel
+for cpu in arm64 x86_64; do swiftc -O -swift-version 5 -target "$cpu-apple-macos13.0" -o "$PARTS/$cpu" main.swift; done
+lipo -create "$PARTS/arm64" "$PARTS/x86_64" -output "$NEW/Contents/MacOS/TankProEditor"
 cp tank-pro-editor.html bridge.js lang.json "$NEW/Contents/Resources/"
 SET="$(mktemp -d)/icon.iconset"; mkdir -p "$SET"
 for s in 16 32 128 256 512; do
