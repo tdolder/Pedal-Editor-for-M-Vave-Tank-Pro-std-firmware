@@ -1,1 +1,121 @@
-# Pedal-Editor-for-M-Vave-Tank-Pro-std-firmware
+# Pedal Editor by Mr.Tee
+
+**A good-looking editor for the M-VAVE Tank Pro, on its original firmware.**
+
+![A Tank Pro on an orange 3D-printed stand, next to a MacBook running the editor](docs/tank-pro-and-editor.jpg)
+
+This project is for everyone with a Tank Pro who wants to keep the original firmware and still use a beautiful editor. Nothing is installed on your pedal: you connect it with a USB cable, and the editor reads and changes your presets.
+
+> This is an unofficial hobby project. It is not made, supported or approved by M-VAVE. Use it at your own risk, and make a full backup first (**Manage** in the menu).
+
+## What it does
+
+- **Sound:** your signal chain as a pedalboard. Drag pedals into another order, pick models and turn the knobs, and hear every change right away.
+- **Presets:** search, rename, copy and swap all 120 presets, compare with the saved version, undo, and go back to the previous version after saving.
+- **Pedals per preset:** show only the pedals you use.
+- **Captures and IRs:** load your own NAM A2 captures and WAV impulse responses.
+- **Drums, looper and tuner** on your screen.
+- **Controls and MIDI:** set up the footswitches, knobs, expression pedal and MIDI controllers.
+- **Stage:** a large view of the four presets in a bank.
+- **Backups:** save all presets, or a single one, to a file and restore them.
+- **English and Dutch**, and [more languages with your help](#add-your-language).
+
+![The Sound page with the pedalboard and the amp knobs](docs/sound.png)
+
+| Controls | Stage |
+|---|---|
+| ![Settings for footswitches, knobs and expression pedal](docs/feet.png) | ![Large view of the four presets in a bank](docs/stage.png) |
+
+## Which firmware
+
+| Pedal firmware | What works |
+|---|---|
+| 40 | Everything |
+| 38 | Editing and saving presets. Loading your own files, drum volume and tempo, and MIDI settings on the pedal need 40 |
+| Other versions | Viewing only |
+
+The editor does not update your firmware. For that, use the [software from M-VAVE](https://www.m-vave.com/download).
+
+### What has been tested
+
+The editor is used on a real Tank Pro with firmware 40, on a Mac. These parts have only been tested with a simulated pedal so far:
+
+- firmware 38
+- an external MIDI controller connected to the computer
+- loading your own captures and IRs
+- restoring a complete backup
+
+A backup holds your presets. It does not hold the captures and IRs stored on the pedal. Did you try one of these, or use another system? Please share your experience in an [issue](../../issues).
+
+## Get started
+
+### In your browser
+
+1. Download [tank-pro-editor.html](editor/tank-pro-editor.html) with the download button on that page.
+2. Connect the pedal with a USB cable, turn it on, and close M-EFCS.
+3. Open the file in Chrome or Edge, click **Connect** and allow MIDI devices.
+
+No pedal at hand? Click **Sample data** to look around.
+
+### As a Mac app
+
+You need macOS 13 or newer and Apple's Command Line Tools (`xcode-select --install`). Download this project, then run this in its folder:
+
+```bash
+bash editor/mac/build.sh
+```
+
+You will find **Pedal Editor by Mr.Tee.app** in `editor/mac`. Move it to your Applications folder.
+
+## Add your language
+
+Is your language missing? You can add it without programming, because all texts are in one file per language:
+
+1. Copy [`editor/lang/en.json`](editor/lang/en.json) and name it after your language code, such as `de.json`, `fr.json` or `pt.json`.
+2. Translate the text to the right of each colon. Keep the names on the left, and keep placeholders such as `{0}`.
+3. Set `"html"` to your language code and `"language"` to the name of your language, such as `Deutsch`.
+4. Send it as a pull request, or attach the file to an [issue](../../issues).
+
+Texts you leave out stay in English. Your language appears by itself in the list under Settings after the next build. Improvements to the existing translations are welcome too.
+
+## The desk stand
+
+The orange stand in the photo is my own design. It tilts the Tank Pro towards you, so the screen and knobs are easy to see and reach on a desk.
+
+**[Download the STL](stand/Desk-Tank-Pro-stand.stl)** and print it yourself. It measures about 272 × 158 × 75 mm, so check that it fits your printer.
+
+## For developers
+
+The editor is one HTML page without dependencies. The Mac app is a small Swift window around it that connects it to CoreMIDI.
+
+| Path | Contents |
+|---|---|
+| `editor/app.js`, `cat.js`, `shell.html` | The editor, the model list and the page |
+| `editor/units.py` | Drawings of the pedals, amp and cabinet |
+| `editor/lang/` | Texts per language |
+| `editor/mac/` | The Mac app |
+| `editor/tests/` | Tests with a simulated pedal |
+
+After a change, rebuild the page with Python 3. This also updates the copies in `editor/mac`:
+
+```bash
+python3 editor/build.py
+```
+
+Run the tests with Node.js. No real pedal is involved:
+
+```bash
+npm install --no-save playwright
+npx playwright install chromium
+node editor/tests/test.js
+```
+
+## Thanks
+
+- **[UltraRig](https://github.com/manuaguirre9/ultrarig)** by Manuel, a wonderful project with custom firmware and its own software for several M-VAVE pedals, and an inspiration for this editor. If you want to go beyond the original firmware, have a look there and at [ultrarig.app](https://ultrarig.app). At the time of writing (December 2026) the Tank Pro is not on its list of supported pedals yet, so check that list first. This project is separate from UltraRig and contains none of its code or artwork.
+- **[mvave-re](https://github.com/unlikelytheorist/mvave-re)** and **[openvave](https://github.com/Hector0122/openvave)**, for working out how the pedal communicates.
+- The makers of the Geist and Londrina Solid fonts.
+
+## License
+
+The editor and the stand are available under the [MIT License](LICENSE). Parts made by others are listed in the [third-party notices](THIRD-PARTY-NOTICES.md).
