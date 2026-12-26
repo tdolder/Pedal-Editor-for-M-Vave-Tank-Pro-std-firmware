@@ -1,0 +1,51 @@
+name: Mac app
+
+# Builds the Mac app and packs it as a disk image. Download the result from the run, or attach it to a release.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the built page matches the source
+        run: |
+          python3 editor/build.py
+          git diff --exit-code
+      - name: Build the app
+        run: bash editor/mac/build.sh
+      - name: Check the app
+        run: |
+          app="editor/mac/Pedal Editor by Mr.Tee.app"
+          lipo "$app/Contents/MacOS/TankProEditor" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict "$app"
+          open "$app"
+          sleep 10
+          pgrep -x TankProEditor
+          screencapture -x screen.png || true
+          pkill -x TankProEditor
+      - name: Pack the disk image
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw editor/mac/Info.plist)
+          mkdir -p image/Licenses out
+          ditto "editor/mac/Pedal Editor by Mr.Tee.app" "image/Pedal Editor by Mr.Tee.app"
+          ln -s /Applications image/Applications
+          cp LICENSE THIRD-PARTY-NOTICES.md editor/fonts/OFL-*.txt image/Licenses/
+          hdiutil create -volname "Pedal Editor by Mr.Tee" -srcfolder image -format UDZO "out/Pedal-Editor-by-Mr.Tee-$version.dmg"
+          hdiutil verify out/*.dmg
+          cd out && shasum -a 256 *.dmg | tee SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-app
+          path: out/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot
+          path: screen.png
+          if-no-files-found: ignore

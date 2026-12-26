@@ -49,6 +49,18 @@ A backup holds your presets. It does not hold the captures and IRs stored on the
 
 ## Get started
 
+### As a Mac app
+
+You need macOS 13 or newer, on a Mac with Apple silicon or Intel.
+
+1. Download the `.dmg` file from the [latest release](../../releases/latest) and open it.
+2. Drag **Pedal Editor by Mr.Tee** to the Applications folder.
+3. Open the app. The first time, macOS says it cannot check the app, because it is not notarized by Apple. Close that message.
+4. Go to **System Settings > Privacy & Security**, scroll down to the message about Pedal Editor and click **Open Anyway**. You only need to do this once.
+5. Connect the pedal with a USB cable, turn it on, close M-EFCS and click **Connect**.
+
+Only do this with a download from this page. If you prefer to build the app yourself, see [For developers](#for-developers).
+
 ### In your browser
 
 1. Download [tank-pro-editor.html](editor/tank-pro-editor.html) with the download button on that page.
@@ -56,16 +68,6 @@ A backup holds your presets. It does not hold the captures and IRs stored on the
 3. Open the file in Chrome or Edge, click **Connect** and allow MIDI devices.
 
 No pedal at hand? Click **Sample data** to look around.
-
-### As a Mac app
-
-You need macOS 13 or newer and Apple's Command Line Tools (`xcode-select --install`). Download this project, then run this in its folder:
-
-```bash
-bash editor/mac/build.sh
-```
-
-You will find **Pedal Editor by Mr.Tee.app** in `editor/mac`. Move it to your Applications folder.
 
 ## Add your language
 
@@ -95,11 +97,18 @@ The editor is one HTML page without dependencies. The Mac app is a small Swift w
 | `editor/lang/` | Texts per language |
 | `editor/mac/` | The Mac app |
 | `editor/tests/` | Tests with a simulated pedal |
+| `.github/workflows/mac-app.yml` | Builds the Mac download on GitHub |
 
 After a change, rebuild the page with Python 3. This also updates the copies in `editor/mac`:
 
 ```bash
 python3 editor/build.py
+```
+
+Build the Mac app on a Mac with Apple's Command Line Tools (`xcode-select --install`). The app appears in `editor/mac`:
+
+```bash
+bash editor/mac/build.sh
 ```
 
 Run the tests with Node.js. No real pedal is involved:
