@@ -1,6 +1,7 @@
 name: Mac app
 
-# Builds the Mac app and packs it as a disk image. Download the result from the run, or attach it to a release.
+# Builds the Mac app, packs it as a disk image and puts it in a draft release for the version in Info.plist.
+# A draft is only visible to the owner, who publishes it by hand. A published release is never changed.
 on:
   pull_request:
   workflow_dispatch:
@@ -27,7 +28,6 @@ jobs:
           open "$app"
           sleep 10
           pgrep -x TankProEditor
-          screencapture -x screen.png || true
           pkill -x TankProEditor
       - name: Pack the disk image
         run: |
@@ -43,9 +43,27 @@ jobs:
         with:
           name: mac-app
           path: out/
-      - uses: actions/upload-artifact@v4
-        if: always()
+
+  draft:
+    needs: build
+    # Not for pull requests from forks
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          name: screenshot
-          path: screen.png
-          if-no-files-found: ignore
+          name: mac-app
+      - name: Fill the draft release
+        run: |
+          file=$(ls *.dmg); version=${file#Pedal-Editor-by-Mr.Tee-}; tag="v${version%.dmg}"
+          state=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          case "$state" in
+            none) gh release create "$tag" *.dmg SHA256.txt --draft --target main --title "Pedal Editor by Mr.Tee ${tag#v}" --generate-notes ;;
+            true) gh release upload "$tag" *.dmg SHA256.txt --clobber ;;
+            *) echo "$tag is already published, nothing changed" ;;
+          esac
