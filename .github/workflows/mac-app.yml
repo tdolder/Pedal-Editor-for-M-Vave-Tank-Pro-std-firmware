@@ -1,6 +1,6 @@
 name: Mac app
 
-# Builds the Mac app, packs it as a disk image and puts it in a draft release for the version in Info.plist.
+# Builds the Mac app and packs it as a disk image. When started by hand, it also fills a draft release for the version in Info.plist.
 # A draft is only visible to the owner, who publishes it by hand. A published release is never changed.
 on:
   pull_request:
@@ -46,8 +46,8 @@ jobs:
 
   draft:
     needs: build
-    # Not for pull requests from forks
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    # Only when the owner starts it by hand, with "Run workflow" on the Actions page
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
