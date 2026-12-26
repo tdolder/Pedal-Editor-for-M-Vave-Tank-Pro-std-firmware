@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="{{html}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedal Editor by Mr.Tee</title>
+<!--
+Pedal Editor by Mr.Tee, version 0.25. An editor for the M-VAVE Tank Pro. Unofficial, not affiliated with M-VAVE.
+Protocol knowledge and the model list come from two projects under the MIT license:
+  mvave-re, Copyright (c) 2026 unlikelytheorist, https://github.com/unlikelytheorist/mvave-re
+  openvave, Copyright (c) 2026 Gustavo Marques, https://github.com/Hector0122/openvave
+MIT License: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including without
+limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
+and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above
+copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Fonts: Geist and Geist Mono (Copyright 2024 The Geist Project Authors, https://github.com/vercel/geist-font),
+and Londrina Solid, also as drawn lettering (Copyright 2011 The Londrina Solid Authors, https://github.com/marcelommp/Londrina-Typeface),
+all under the SIL Open Font License 1.1, https://openfontlicense.org
+-->
+<style>
+@font-face{font-family:Geist;font-weight:100 900;src:url(data:font/woff2;base64,@GEIST@) format("woff2")}
+@font-face{font-family:Mono;font-weight:100 900;src:url(data:font/woff2;base64,@MONO@) format("woff2")}
+@font-face{font-family:Plate;src:url(data:font/woff2;base64,@PLATE@) format("woff2")}
+:root{color-scheme:dark;--bg:#0d0e10;--panel:#15171a;--up:#1b1d21;--sel:#22252a;--hair:#2a2d32;--line:#3a3e45;--ink:#f1f2f3;--soft:#a3a8af;--acc:#ff7a45;--foot:26px}
+*,*::before,*::after{box-sizing:border-box}
+*{scrollbar-width:thin;scrollbar-color:#4c5057 transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 13px/19px Geist,system-ui,sans-serif;padding-bottom:var(--foot)}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0;font-weight:600}p{font-weight:400}
+h1,.start h2{font-size:26px;line-height:32px}
+h2{font-size:18px;line-height:24px;overflow-wrap:anywhere}
+h3{font-size:14px;line-height:20px}
+.mono,.id{font-family:Mono,ui-monospace,monospace;font-weight:500}
+.id{color:var(--acc)}
+button,select,input,a.go{font:500 13px/17px Geist,system-ui,sans-serif;color:inherit}
+button{min-height:30px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer}
+button:hover{background:#262a2f}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.go,button.go:hover{background:var(--acc);border-color:var(--acc);color:#190a03;font-weight:600}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+select,input[type=search],input[type=text],input[type=number]{min-height:30px;width:100%;padding:0 9px;border:1px solid #6b7078;border-radius:6px;background:var(--bg)}
+input::placeholder{color:var(--soft)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--soft)}label.f input,label.f select{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.quiet{color:var(--soft);font-size:12px;line-height:17px}
+/* Menu at the top */
+nav{display:flex;flex-wrap:wrap;align-items:stretch;gap:0 6px;margin:12px 12px 0;padding:0 8px;background:var(--panel);border-radius:10px}
+nav button,nav button:hover,nav button[aria-pressed=true],nav button[aria-pressed=true]:hover,nav a{min-height:42px;padding:0 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--soft);font:500 14px/40px Geist,system-ui,sans-serif;text-decoration:none}
+nav button:hover,nav a:hover{color:var(--ink)}nav button[aria-pressed=true],nav button[aria-pressed=true]:hover{color:var(--ink);border-bottom-color:var(--acc)}
+nav .gear{display:flex;align-items:center}.row select.lang{width:auto;min-width:130px}.btn{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border:1px solid var(--line);border-radius:7px;color:var(--ink);text-decoration:none}.btn:hover{background:#262a2f}.setup label.f{font-size:13px}
+nav a{margin-left:auto;color:var(--ink);display:flex;align-items:center;gap:7px}nav a svg{color:var(--acc)}
+#banner{margin:10px 12px 0;padding:5px 8px 5px 14px;background:#2a1a12;border-radius:10px}#banner b{color:#ff9a70;font-weight:600}#banner button{min-height:28px}
+.cols{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:12px}
+aside{flex:1 1 236px;max-width:264px;min-width:0;display:flex;flex-direction:column;gap:12px;background:var(--panel);border-radius:10px;padding:14px 12px;align-self:stretch}
+main{flex:999 1 560px;min-width:0}
+#view,.sound{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.banks{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.banks button,.banks button:hover{min-height:24px;padding:0;border:0;border-radius:4px;font:400 11px/1 Mono,ui-monospace,monospace;color:var(--soft)}.banks button[aria-pressed=true]{color:var(--bg)}
+#list{display:flex;flex-direction:column;gap:6px;max-height:640px;overflow-y:auto}
+.item{flex:none;display:flex;align-items:center;gap:10px;min-height:28px;padding:4px 10px;border:0;border-radius:5px;text-align:left;font-weight:400}
+.item[aria-pressed=true],.item[aria-pressed=true]:hover{background:#2b2f35;color:#fff}
+.item .nm{flex:1;min-width:0;overflow-wrap:anywhere;line-height:18px}
+#list .item{display:grid;grid-template-columns:auto 1fr auto;gap:8px 9px;padding:10px;border:1px solid transparent;border-radius:8px;background:var(--up);font:500 14px/18px Geist,system-ui,sans-serif}
+#list .item:hover{background:var(--sel)}#list .item[aria-pressed=true]{background:var(--sel);border-color:var(--acc)}
+#list .mono{font-size:13px;color:var(--soft)}#list [aria-pressed=true] .mono{color:var(--ink)}
+.minis{grid-column:1/-1;display:flex;align-items:center;gap:4px;min-height:25px}.minis svg{display:block;flex:var(--w) 1 0;min-width:0;max-width:calc(var(--w)*.15px)}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc);align-self:center}
+.list{overflow-y:auto;display:flex;flex-direction:column;gap:1px;padding:2px}
+#models .nm,#slots .item .nm{font:400 12px/18px Mono,ui-monospace,monospace}
+/* Row with the preset */
+.title{display:flex;align-items:center;gap:8px;min-width:0;padding:0 4px}
+/* The name plate, in the style of the INPUT and OUTPUT plates on the board */
+.plate{display:flex;align-items:center;min-width:0;height:44px;background:#f1dfb4;border:2px solid #0b0b0c;border-radius:8px;color:#201d18;overflow:hidden}
+.plate .id,.plate h2,#name{font:400 27px/38px Plate,Geist,system-ui,sans-serif;letter-spacing:.5px;color:#201d18}
+.brand{align-self:flex-start;height:auto;padding:7px 18px 8px;gap:9px;align-items:baseline;flex:none}.brand b{font:400 38px/42px Plate,sans-serif;letter-spacing:.5px}.brand span{font:400 23px/28px Plate,sans-serif;color:#a5371f;letter-spacing:.3px}.play .brand b{font-size:30px;line-height:34px}.play .brand span{font-size:19px}
+.plate .id{padding:0 4px 0 13px}.plate h2{padding:0 14px 0 9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.title .plate{flex:0 1 308px}.live .plate{margin-right:auto}.title .tools{margin-left:auto}
+#name{border:0;border-radius:4px;background:transparent;margin:0 6px 0 2px;padding:0 7px;min-height:34px;height:34px;line-height:34px;width:auto;flex:1 1 auto;min-width:0}
+#name:hover{background:#fff4d6}#name:focus{background:#fff4d6;outline:2px solid #201d18;outline-offset:-2px}
+.tools{justify-content:flex-end;gap:8px}.tools button{min-height:34px}.tools p{font-size:12px;color:var(--soft);margin-right:4px;display:flex;align-items:center;gap:7px}.tools .chg{color:#ff9a70}
+.top{display:flex;align-items:center;gap:5px;margin-right:4px}.top .hold{--k:46px}
+.top label{display:block;font-size:12px;line-height:14px;color:var(--soft);padding-left:3px}
+.top input[type=number]{width:44px;min-height:20px;height:20px;padding:0 2px;border-color:transparent;background:none;font:500 14px/18px Mono,ui-monospace,monospace;-moz-appearance:textfield;appearance:textfield}.top input::-webkit-inner-spin-button{display:none;-webkit-appearance:none}
+.top input[type=number]:hover,.top input[type=number]:focus{border-color:var(--line);background:var(--bg)}
+/* When space is short the full name wins; the orange Save button then shows that something changed. */
+#view{container-type:inline-size}@container(max-width:1150px){.full .tools p{display:none}.full .plate .id,.full #name{font-size:22px}.full .title .plate{flex-basis:250px}.full .title{gap:6px}.full .tools{gap:6px}.full .tools button{padding:0 10px}}
+/* Signal chain */
+.stagebox{padding:9px 12px 12px 16px;gap:6px}
+.what{min-height:30px;gap:6px 8px}.what .mono{font-size:12.5px}.what .quiet{margin-right:auto}
+.pow,.pow[aria-pressed=true],.pow[aria-pressed=true]:hover{display:flex;align-items:center;gap:8px;border-color:var(--line);border-radius:15px;background:transparent;color:var(--ink);font-size:12px}.pow:hover,.pow[aria-pressed=true]:hover{background:#262a2f}
+.pow::before{content:"";width:8px;height:8px;border-radius:50%;background:#5a3a33}.pow[aria-pressed=true]::before{background:#ff5a36}
+.ic{display:grid;place-items:center;width:30px;padding:0;border-color:transparent;color:#c3c7cc}
+#flow{position:relative;overflow:hidden;margin:0 -8px}
+#rig{position:relative;transform-origin:0 0}
+#rig>svg{position:absolute;inset:0;pointer-events:none}
+.modbox{position:absolute;z-index:1}.turning,.turning *{cursor:ns-resize!important}
+.modbox{height:154px;width:calc(var(--w)*154px/168)}
+.mod,.mod:hover,.mod[aria-pressed=true],.mod[aria-pressed=true]:hover{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:12px;background:none}
+.modbox svg,.kies svg,.pad svg{display:block;width:100%;height:auto;pointer-events:none}.mod svg{height:100%}
+.modbox.sel::after{content:"";position:absolute;inset:-5px -4px -4px -5px;border:3px solid #fff;border-radius:17px;pointer-events:none}
+.lamp{fill:#ff5a36}.glow{opacity:.6}.tube{fill:url(#tube)}
+.off .lamp{fill:#3a1a14}.off .glow{opacity:0}.off .tube{fill:#3a2a20}.off svg{filter:saturate(.3) brightness(.62)}
+.sw,.sw:hover,.sw[aria-pressed=true],.sw[aria-pressed=true]:hover{border:0;border-radius:12px;background:none}
+/* Only place and size here, so a switch never moves under the mouse. */
+.modbox>.sw{position:absolute;left:50%;bottom:2px;width:64px;height:50px;min-height:0;margin-left:-32px;padding:0}
+.modbox.b0>.sw{width:100px;height:36px;bottom:8px;margin-left:-50px}.modbox.b4>.sw{left:auto;right:8px;bottom:10px;width:58px;height:56px;margin:0}.modbox.b5>.sw{width:96px;height:42px;bottom:8px;margin-left:-48px}
+.sw:hover{background:rgba(255,255,255,.12)!important}
+.kies{display:flex;flex-wrap:wrap;gap:10px}.kies button,.kies button:hover,.kies button[aria-pressed=true],.kies button[aria-pressed=true]:hover{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:9px;border-color:var(--hair);background:transparent;color:var(--ink);font-size:12px;line-height:15px}
+.kies button[aria-pressed=true],.kies button[aria-pressed=true]:hover{border-color:#8f949b}.kies button:hover,.kies button[aria-pressed=true]:hover{background:#1f2226}.kies .pic{display:block;width:calc(var(--w)*.5px)}.kies small{display:block;color:var(--soft);font-size:12px;font-weight:400}
+/* Selected pedal: models and knobs */
+.blok{padding:14px 16px}
+.knobs{flex:3 1 420px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.pickm{flex:1 1 200px;max-width:270px;min-width:0;display:flex;flex-direction:column;gap:6px}#models{height:200px}#models .item{min-height:28px;padding:4px 10px}
+.dials{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--k)*1.4),1fr));gap:12px 4px;align-content:center;justify-content:center}
+.dial{display:flex;flex-direction:column;align-items:center;text-align:center}
+.hold{position:relative;width:var(--k);height:var(--k);flex:none}.hold svg{display:block;width:100%;height:100%}.flip{display:flex;align-items:center;justify-content:center}
+.hold input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ns-resize;touch-action:none}
+.hold input:focus-visible+svg{outline:2px solid #fff;outline-offset:-1px;border-radius:50%}
+.dial b{font:500 13.5px/17px Mono,ui-monospace,monospace}.dial span{font-size:12px;line-height:16px;color:var(--soft)}
+.edit{display:flex;flex-wrap:wrap;gap:12px 20px}
+/* Full window: every panel has a fixed place and only lists scroll */
+.full{height:var(--high);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.full>*{flex:none}.full>.cols{flex:1;min-height:0;flex-wrap:nowrap;align-items:stretch}
+.full #start{overflow-y:auto}.full .start{margin:auto;flex:0 1 760px}
+.full aside{flex:0 0 250px;min-height:0}.full #list{flex:1;min-height:0;max-height:none}
+.full main{flex:1;min-height:0;overflow-y:auto}.full #view,.full .sound{height:100%}
+.full .sound>*{flex:none}.full .title{flex-wrap:nowrap}.full .tools{flex-wrap:nowrap;white-space:nowrap}.full .blok{flex:1 0 210px;min-height:0}.full .blok .edit{flex:1;min-height:0;flex-wrap:nowrap}.full .pickm{flex:0 0 214px}.full #models{flex:1;height:auto;min-height:0}
+.full .page{flex:1 1 0;min-height:0;overflow-y:auto}.full footer{position:static}
+/* Menu pages */
+.page{background:var(--panel);border-radius:10px;display:flex}.sheet{flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:14px;align-self:flex-start}
+.sheet .panel{background:var(--up)}
+.play{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}.play .panel{flex:1 1 340px}.play #pats{height:340px}.play #pats .item{display:flex;gap:10px;min-height:28px;padding:4px 10px}.play #pats .mono{width:26px;flex:none}.play .big{min-height:46px;padding:0 20px;font-size:15px}.play .now{display:flex;align-items:baseline;gap:12px;font-size:22px;line-height:30px}.play .now .mono{color:var(--acc)}.play .set{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.play .dials{grid-template-columns:repeat(2,130px);--k:76px;height:auto;flex:none}.play #ccs{height:300px}.play #ccs .item{display:flex;gap:10px;min-height:28px;padding:4px 10px}.play #ccs .mono{width:26px;flex:none}.play #links{max-height:380px;gap:10px}.midi #links .mono{color:var(--acc);font-size:12px}.midi dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;margin:0;font-size:13px;line-height:18px}.midi dt{color:var(--acc);font-size:12px}.midi dd{margin:0}
+#tuner{display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 0}#tuner .note{font-size:130px;line-height:140px;font-weight:600;color:var(--soft)}#tuner .note.ok{color:#3ecf7a}#tuner svg{width:min(640px,100%);height:auto}#tuner .needle{transition:transform .12s linear}#tuner .hint{font-size:17px}
+.play .dials.three{grid-template-columns:repeat(3,110px)}.play p{max-width:60ch}.sheet .dicht{border-color:var(--acc)}
+.feet{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.foot{display:flex;flex-direction:column;gap:9px}
+.foot .l{display:flex;align-items:center;justify-content:center;gap:16px;padding:4px 0 6px}.foot .fsw{width:clamp(74px,14vh,130px);height:auto;border-radius:50%}
+.foot.on .fsw{box-shadow:0 0 34px 5px #ff7a4566}.foot.on .led{stroke:var(--acc);opacity:1}.foot.on .hot{display:block}
+.foot .l b{font:400 26px/1 Plate,sans-serif;background:#efdfb4;color:#17181a;border-radius:7px;padding:5px 13px 6px;opacity:.75}.foot.on .l b{opacity:1}
+.sheet .edit{gap:12px;--k:72px}.sheet .edit .panel{display:flex;flex-direction:column;gap:9px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.trio>div{display:flex;flex-direction:column;gap:8px}.trio select,.ends select{min-width:0;width:100%}
+.ends{display:flex;justify-content:space-evenly;gap:12px}.ends .dial>input{width:76px;text-align:center;margin-bottom:2px}
+.play .panel>.plate{align-self:flex-start;max-width:100%;margin-bottom:12px}
+.live{position:fixed;inset:0 0 var(--foot);z-index:10;background:var(--bg);display:flex;flex-direction:column;gap:12px;padding:12px;overflow-y:auto}
+.live .id{font-size:26px;line-height:34px}.live h2{font-size:26px;line-height:34px}.live .mono{font-size:26px;line-height:34px;margin-right:12px}.live .row button{min-height:38px;padding:0 16px;font-size:14px}
+.pads{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pad,.pad:hover{min-height:240px;padding:18px;display:flex;flex-direction:column;align-items:stretch;text-align:left;border:2px solid transparent;border-radius:12px;background:var(--panel);min-width:0}
+.pad .n{font:500 24px/30px Mono,ui-monospace,monospace;color:var(--soft)}.pad .t{font-weight:600;font-size:46px;line-height:50px;letter-spacing:-.02em;overflow-wrap:anywhere;margin:4px 0 0;min-height:2.18em}
+.pad[aria-pressed=true],.pad[aria-pressed=true]:hover{background:var(--sel);border-color:var(--acc);color:var(--ink)}.pad[aria-pressed=true] .n{color:var(--acc)}
+.fsw{overflow:visible}.fsw path.led{fill:none;stroke:#efdfb4;stroke-width:17;opacity:.55}.fsw path.hot{display:none;fill:none;stroke:#fff;stroke-width:4;opacity:.55}
+[aria-pressed=true] .fsw .led{stroke:var(--acc);opacity:1}[aria-pressed=true] .fsw .hot{display:block}
+.lamp{display:flex;align-items:center;gap:8px;margin:-5px -2px -5px 0}.lamp .fsw{width:28px;height:28px;flex:none;border-radius:50%}.lamp .fsw .led{stroke-width:22;opacity:.7}[aria-pressed=true] .lamp .fsw{box-shadow:0 0 12px 2px #ff7a4566}
+.stomp{flex:1;display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px 0 18px}.pad .stomp .fsw{width:min(250px,31vh,100%);height:auto;border-radius:50%}.pad[aria-pressed=true] .stomp .fsw{box-shadow:0 0 70px 10px #ff7a4566}
+.stomp b{font:400 30px/1 Plate,sans-serif;background:#efdfb4;color:#17181a;border-radius:7px;padding:6px 16px 7px;opacity:.75}.pad[aria-pressed=true] .stomp b{opacity:1}
+.pad .minis{flex-wrap:wrap;gap:6px;padding-top:12px}.pad .minis svg{flex:none;width:calc(var(--w)*.3px);max-width:none}
+.start{max-width:760px;flex:1;margin:4vh auto;background:var(--panel);border-radius:12px;padding:32px;display:flex;flex-direction:column;gap:20px}
+.start .minis svg{max-width:calc(var(--w)*.6px)}.start .minis{gap:10px}
+.start ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}.start .row button{min-height:36px;padding:0 16px}
+progress{width:100%;height:8px;accent-color:var(--acc)}
+#guard,#jobbox{position:fixed;z-index:30;left:50%;bottom:44px;transform:translateX(-50%);width:min(760px,calc(100% - 24px));background:#26292e;border:1px solid var(--acc);border-radius:10px;padding:12px 14px;box-shadow:0 10px 40px #000}
+/* Thin bottom line */
+footer{position:fixed;z-index:20;inset:auto 0 0;min-height:var(--foot);padding:0 16px;background:var(--bg);border-top:1px solid var(--hair);display:flex;align-items:center;gap:0 18px;font-size:12px;line-height:18px;color:var(--soft)}
+#msg{flex:1 1 260px;color:var(--ink)}footer button{min-height:20px;padding:0 9px;font-size:12px;line-height:16px;border-radius:5px}footer .mono{font-weight:400;font-size:11.5px;white-space:nowrap}
+@media(max-width:760px){aside{max-width:none;flex-basis:100%}#list{max-height:none}.pads{grid-template-columns:repeat(2,1fr)}.pad .t{font-size:30px;line-height:34px}.sheet{padding:12px}.panel{padding:14px 12px}.title{flex-wrap:wrap}.tools{justify-content:flex-start}.pickm{max-width:none}footer{flex-wrap:wrap;padding:2px 12px}#msg{flex-basis:100%}nav a{margin-left:0}.live .row{gap:8px}}
+</style>
+</head>
+<body style="visibility:hidden">
+<div id="defs" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"></div>
+<nav id="nav" aria-label="Menu" hidden><button data-tab="sound">{{nav.sound}}</button><button data-tab="pedals">{{nav.pedals}}</button><button data-tab="lib">{{lib.title}}</button><button data-tab="drums">{{drums}}</button><button data-tab="looper">{{looper}}</button><button data-tab="tuner">{{tuner}}</button><button data-tab="midi">{{midi}}</button><button data-tab="feet">{{nav.feet}}</button><button data-tab="stage">{{stage}}</button><button data-tab="files">{{files.title}}</button><a href="https://www.tone3000.com/" target="_blank" rel="noopener noreferrer" title="{{t3k.hint}}">TONE3000<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M9.5 2.5h4v4M13 3 7.5 8.5"/></svg></a><button data-tab="setup" class="gear" aria-label="{{setup}}" title="{{setup}}"><svg width="19" height="19" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 3.1L6.9 1.3L9.1 1.3L9.2 3.1L10.6 3.6L12.0 2.5L13.5 4.0L12.4 5.4L12.9 6.8L14.7 6.9L14.7 9.1L12.9 9.2L12.4 10.6L13.5 12.0L12.0 13.5L10.6 12.4L9.2 12.9L9.1 14.7L6.9 14.7L6.8 12.9L5.4 12.4L4.0 13.5L2.5 12.0L3.6 10.6L3.1 9.2L1.3 9.1L1.3 6.9L3.1 6.8L3.6 5.4L2.5 4.0L4.0 2.5L5.4 3.6ZM10.2 8A2.2 2.2 0 1 1 5.8 8A2.2 2.2 0 1 1 10.2 8Z"/></svg></button></nav>
+<div id="banner" class="row" hidden><b>{{offline}}</b><span id="bannertext" style="margin-right:auto"></span><button data-act="home">{{source}}</button><button id="link" class="go" data-act="link">{{link}}</button></div>
+<div id="start" class="cols"><div class="start">
+<div class="plate brand"><b>Pedal Editor</b><span>by Mr.Tee</span></div>
+<div class="minis" id="hello"></div>
+<h1>{{start.title}}</h1>
+<p>{{start.text}}</p>
+<ol><li>{{start.1}}</li><li>{{start.2}}</li><li>{{start.3}}</li></ol>
+<div class="row"><button class="go" id="connect">{{link}}</button><button id="open">{{start.open}}</button><button id="demo">{{start.demo}}</button><select class="lang" aria-label="{{language.hint}}" title="{{language.hint}}"></select></div>
+<div id="ports" hidden><label for="port">{{port.pick}}</label><div class="row" style="margin-top:6px"><select id="port" style="flex:1 1 220px;width:auto"></select><button class="go" id="useport">{{port.use}}</button></div></div>
+<div id="busy" hidden><p id="busytext"></p><progress id="prog" max="1" value="0"></progress></div>
+</div></div>
+<div id="work" class="cols" hidden>
+<aside aria-label="{{presets}}"><div class="row" style="justify-content:space-between"><h3>{{presets}}</h3><span class="mono quiet" id="bankno"></span></div><input type="search" id="q" aria-label="{{q.label}}" placeholder="{{q.hint}}"><div class="banks" id="banks"></div><div id="list"></div></aside>
+<main><div id="view"></div></main>
+</div>
+<div id="guard" class="row" hidden></div>
+<div id="jobbox" hidden><p id="jobtext"></p><progress id="jobprog" max="1" value="0"></progress></div>
+<input type="file" id="pick" hidden>
+<footer><p id="msg" role="status">{{idle}}</p><button id="again" class="go" data-act="link" hidden>{{link}}</button><button id="undoslot" hidden>{{slot.undo}}</button><span id="mem" class="mono"></span><span id="fw" class="mono"></span><span class="mono" id="about">Pedal Editor by Mr.Tee 0.25</span></footer>
+<script>
