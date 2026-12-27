@@ -1,0 +1,34 @@
+{
+  "en": {
+    "trial.text": "After connecting, all presets are read. You hear changes at once, but they are only kept when you click Save. Before the first save a backup goes to your downloads. Restoring a backup and loading your own capture or IR replace something on the pedal; what was there is saved first.",
+    "trial.1": "Connect the pedal with a USB cable and turn it on.",
+    "trial.2": "Close other editors, such as M-EFCS.",
+    "trial.3": "Click Connect.",
+    "trial.title": "Your Tank Pro on your Mac",
+    "trial.local": "You are looking at {0}. The pedal itself is on {1}.",
+    "trial.goto": "Show {0}",
+    "trial.other": "Pedal Editor {0} is open. Close it first, so both apps do not talk to the pedal at the same time.",
+    "trial.stop": "Disconnect",
+    "trial.failed": "{0} Check the cable, close other editors and try again.",
+    "trial.badData": "The pedal gave an answer this app does not understand.",
+    "trial.search": "Search {0} models",
+    "trial.noPattern": "No pattern found.",
+    "trial.tooBig": "This file is too large."
+  },
+  "nl": {
+    "trial.text": "Na het verbinden worden alle presets gelezen. Aanpassingen hoor je meteen, maar ze worden pas bewaard als je op Opslaan klikt. Vóór de eerste keer opslaan komt er een back-up bij je downloads. Een back-up terugzetten en een eigen capture of IR laden vervangen iets op het pedaal; wat er stond wordt eerst bewaard.",
+    "trial.1": "Sluit het pedaal met een USB-kabel aan en zet het aan.",
+    "trial.2": "Sluit andere editors, zoals M-EFCS.",
+    "trial.3": "Klik op Verbind.",
+    "trial.title": "Je Tank Pro op je Mac",
+    "trial.local": "Je bekijkt {0}. Het pedaal zelf staat op {1}.",
+    "trial.goto": "Toon {0}",
+    "trial.other": "Pedal Editor {0} staat open. Sluit die eerst, zodat niet beide apps tegelijk met het pedaal praten.",
+    "trial.stop": "Verbreek verbinding",
+    "trial.failed": "{0} Controleer de kabel, sluit andere editors en probeer het opnieuw.",
+    "trial.badData": "Het pedaal gaf een antwoord dat deze app niet begrijpt.",
+    "trial.search": "Zoek in {0} modellen",
+    "trial.noPattern": "Geen patroon gevonden.",
+    "trial.tooBig": "Dit bestand is te groot."
+  }
+}
