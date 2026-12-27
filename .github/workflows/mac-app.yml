@@ -18,22 +18,22 @@ jobs:
         run: |
           python3 editor/build.py
           git diff --exit-code
-      - name: Build the app
-        run: bash editor/mac/build.sh
+      - name: Check the core and build the app
+        run: bash native/build.sh
       - name: Check the app
         run: |
-          app="editor/mac/Pedal Editor by Mr.Tee.app"
-          lipo "$app/Contents/MacOS/TankProEditor" -verify_arch arm64 x86_64
+          app="native/Pedal Editor by Mr.Tee.app"
+          lipo "$app/Contents/MacOS/PedalEditorNative" -verify_arch arm64 x86_64
           codesign --verify --deep --strict "$app"
           open "$app"
           sleep 10
-          pgrep -x TankProEditor
-          pkill -x TankProEditor
+          pgrep -f MacOS/PedalEditorNative
+          pkill -f MacOS/PedalEditorNative
       - name: Pack the disk image
         run: |
-          version=$(plutil -extract CFBundleShortVersionString raw editor/mac/Info.plist)
+          version=$(plutil -extract CFBundleShortVersionString raw native/Info.plist)
           mkdir -p image/Licenses out
-          ditto "editor/mac/Pedal Editor by Mr.Tee.app" "image/Pedal Editor by Mr.Tee.app"
+          ditto "native/Pedal Editor by Mr.Tee.app" "image/Pedal Editor by Mr.Tee.app"
           ln -s /Applications image/Applications
           cp LICENSE THIRD-PARTY-NOTICES.md editor/fonts/OFL-*.txt image/Licenses/
           hdiutil create -volname "Pedal Editor by Mr.Tee" -srcfolder image -format UDZO "out/Pedal-Editor-by-Mr.Tee-$version.dmg"

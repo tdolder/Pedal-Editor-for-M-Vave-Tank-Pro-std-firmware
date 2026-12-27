@@ -8,6 +8,8 @@ This project is for everyone with a Tank Pro who wants to keep the original firm
 
 > This is an unofficial hobby project. It is not made, supported or approved by M-VAVE. Use it at your own risk, and make a full backup first (**Manage** in the menu).
 
+The Mac app is a native app since version 1.0. There is also a version that runs in your browser.
+
 ## What it does
 
 - **Sound:** your signal chain as a pedalboard. Drag pedals into another order, pick models and turn the knobs, and hear every change right away.
@@ -42,8 +44,8 @@ The editor is used on a real Tank Pro with firmware 40, on a Mac. These parts ha
 
 - firmware 38
 - an external MIDI controller connected to the computer
-- loading your own captures and IRs
-- restoring a complete backup
+
+The Intel version of the Mac app has been built, but not yet been used on an Intel Mac.
 
 A backup holds your presets. It does not hold the captures and IRs stored on the pedal. Did you try one of these, or use another system? Please share your experience in an [issue](../../issues).
 
@@ -60,6 +62,8 @@ You need macOS 13 or newer, on a Mac with Apple silicon or Intel.
 5. Connect the pedal with a USB cable, turn it on, close M-EFCS and click **Connect**.
 
 Only do this with a download from this page. If you prefer to build the app yourself, see [For developers](#for-developers).
+
+Coming from 0.25? Quit it first, then let the new app replace it. Your visible pedals, language and MIDI controller links are taken over. Backups made with 0.25 still work.
 
 ### In your browser
 
@@ -78,7 +82,7 @@ Is your language missing? You can add it without programming, because all texts 
 3. Set `"html"` to your language code and `"language"` to the name of your language, such as `Deutsch`.
 4. Send it as a pull request, or attach the file to an [issue](../../issues).
 
-Texts you leave out stay in English. Your language appears by itself in the list under Settings after the next build. Improvements to the existing translations are welcome too.
+Texts you leave out stay in English. Your language appears by itself in both versions after the next build. Improvements to the existing translations are welcome too.
 
 ## The desk stand
 
@@ -88,14 +92,15 @@ The orange stand in the photo is my own design. It tilts the Tank Pro towards yo
 
 ## For developers
 
-The editor is one HTML page without dependencies. The Mac app is a small Swift window around it that connects it to CoreMIDI.
+The Mac app is written in Swift and SwiftUI and talks to the pedal through CoreMIDI. The browser version is one HTML page without dependencies. Both share the model list, drawings and texts in `editor/`.
 
 | Path | Contents |
 |---|---|
-| `editor/app.js`, `cat.js`, `shell.html` | The editor, the model list and the page |
+| `native/` | The Mac app, with its own [README](native/README.md) |
+| `editor/app.js`, `cat.js`, `shell.html` | The browser version, the model list and the page |
 | `editor/units.py` | Drawings of the pedals, amp and cabinet |
 | `editor/lang/` | Texts per language |
-| `editor/mac/` | The Mac app |
+| `editor/mac/` | The earlier Mac app (0.25), a window around the browser version |
 | `editor/tests/` | Tests with a simulated pedal |
 | `.github/workflows/mac-app.yml` | Builds the Mac download on GitHub |
 
@@ -105,13 +110,20 @@ After a change, rebuild the page with Python 3. This also updates the copies in 
 python3 editor/build.py
 ```
 
-Build the Mac app on a Mac with Apple's Command Line Tools (`xcode-select --install`). The app appears in `editor/mac`:
+Then take the model list, drawings and texts over into the Mac app:
 
 ```bash
-bash editor/mac/build.sh
+pip install fonttools brotli
+python3 native/tools/generate.py editor
 ```
 
-Run the tests with Node.js. No real pedal is involved:
+Build the Mac app on a Mac with Xcode. This first compares its core with the browser version, using a simulated pedal. The app appears in `native`:
+
+```bash
+bash native/build.sh
+```
+
+Run the tests of the browser version with Node.js. No real pedal is involved:
 
 ```bash
 npm install --no-save playwright
