@@ -14,10 +14,11 @@ The Mac app is a native app since version 1.0. There is also a version that runs
 
 - **Sound:** your signal chain as a pedalboard. Drag pedals into another order, pick models and turn the knobs, and hear every change right away.
 - **Presets:** search, rename, copy and swap all 120 presets, compare with the saved version, undo, and go back to the previous version after saving.
-- **Pedals per preset:** show only the pedals you use.
+- **Only the pedals you use:** add pedals with **Add pedal** above the pedalboard and hide them with the cross. The editor remembers this for each preset. In the browser version, this has its own **Pedals** page.
 - **Captures and IRs:** load your own NAM A2 captures and WAV impulse responses.
 - **Drums, looper and tuner** on your screen.
-- **Controls and MIDI:** set up the footswitches, knobs, expression pedal and MIDI controllers.
+- **Controls:** set up the footswitches, knobs and expression pedal.
+- **MIDI:** choose what MIDI controllers do, on the pedal or on your computer.
 - **Stage:** a large view of the four presets in a bank.
 - **Backups:** save all presets, or a single one, to a file and restore them.
 - **English and Dutch**, and [more languages with your help](#add-your-language).
