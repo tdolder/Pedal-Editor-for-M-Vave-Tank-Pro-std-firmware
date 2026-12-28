@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>EditorVersion</key><string>1.2</string>
 <key>CFBundleDisplayName</key><string>Pedal Editor</string>
 <key>NSBluetoothAlwaysUsageDescription</key><string>To connect to your Tank Pro without a cable.</string>
 <key>UIFileSharingEnabled</key><true/>

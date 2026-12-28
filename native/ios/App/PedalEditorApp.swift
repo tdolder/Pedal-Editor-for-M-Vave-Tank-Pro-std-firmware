@@ -85,8 +85,7 @@ private func saveInDocuments(_ name: String, _ data: Data) throws {
 }
 #endif
 
-// An own key, because MARKETING_VERSION in the project wins from CFBundleShortVersionString in Info.plist. For TestFlight, set both the same.
-private let version = Bundle.main.infoDictionary?["EditorVersion"] as? String ?? "test"
+private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "test"
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
     /// A phone only turns on its side for the stage; an iPad turns whenever it likes.
