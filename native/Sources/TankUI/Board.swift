@@ -187,7 +187,9 @@ struct BoardView: View {
     private func pedal(_ item: BoardLayout.Item, _ z: Double) -> some View {
         let b = item.block, preset = editor.now, t = session.texts, model = preset.model(b)
         let name = Catalog.standard.modelName(b, model: model, names: editor.names, t), chosen = b == session.block, s = BoardView.pedalSwitch(b, item.width), title = t("block." + b.code)
-        return drawing(b, z).brightness(tapsSwitch && !preset.isOn(b) ? -0.1 : 0)
+        return drawing(b, z).opacity(tapsSwitch && !preset.isOn(b) ? 0.5 : 1)
+            // Clearly off, while you can still see which pedal it is
+            .background { if tapsSwitch && !preset.isOn(b) { RoundedRectangle(cornerRadius: 11 * z).fill(Color(hex: 0x141518)).padding(EdgeInsets(top: 1 * z, leading: 1 * z, bottom: 5 * z, trailing: 1 * z)) } }
             .contentShape(Rectangle())
             .onTapGesture { if tapsSwitch && chosen { if session.isReady { editor.toggle(b) } } else { session.choose(b) } }
             .help(name).accessibilityElement().accessibilityLabel("\(title), \(name)").accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton).accessibilityAction { session.choose(b) }
