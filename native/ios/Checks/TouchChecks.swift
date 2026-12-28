@@ -33,7 +33,7 @@ import XCTest
         Thread.sleep(forTimeInterval: 0.3)
     }
     private var pedals: [XCUIElement] {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES '(WAH|FX 1|FX 2|Drive|AMP|CAB|EQ|Mod|Delay|Reverb), .*'")).allElementsBoundByIndex
+        app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES '(WAH|FX 1|FX 2|Drive|AMP|CAB|Equalizer|Modulatie|Delay|Reverb), .*'")).allElementsBoundByIndex
     }
     private var order: [String] { pedals.map { String($0.label.prefix { $0 != "," }) } }
 

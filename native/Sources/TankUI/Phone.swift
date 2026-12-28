@@ -281,7 +281,8 @@ struct AllPresets: View {
                 if q.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6 * u) {
-                            ForEach(0..<(Preset.count / 4), id: \.self) { b in
+                            // Not the plain numbers: those are the presets in the list below, which would not scroll then
+                            ForEach(0..<(Preset.count / 4), id: \.description) { b in
                                 Button { withAnimation { reader.scrollTo(b * 4, anchor: .top) }; session.bank = b } label: {
                                     Text("\(b + 1)").font(Fonts.mono(14 * u)).foregroundColor(b == session.bank ? Palette.back : Palette.soft).frame(width: 36 * u, height: 36 * u).background(RoundedRectangle(cornerRadius: 8 * u).fill(b == session.bank ? Palette.ink : Palette.raised)).contentShape(Rectangle())
                                 }
