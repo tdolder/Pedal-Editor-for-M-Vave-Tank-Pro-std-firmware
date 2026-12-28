@@ -5,6 +5,28 @@ import SwiftUI
 private struct UnitKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
 extension EnvironmentValues { var unit: CGFloat { get { self[UnitKey.self] } set { self[UnitKey.self] = newValue } } }
 
+/// What the screens are used on. The Mac has a mouse; fingers need larger buttons.
+enum Device {
+    case mac, pad, phone
+    static var here: Device {
+        #if os(iOS)
+        return .pad
+        #else
+        return .mac
+        #endif
+    }
+    var isTouch: Bool { self != .mac }
+    /// The height of a button, of a line in a list and of a field.
+    var button: CGFloat { self == .mac ? 32 : self == .pad ? 40 : 36 }
+    var line: CGFloat { self == .mac ? 28 : self == .pad ? 38 : 40 }
+    var field: CGFloat { self == .mac ? 30 : 38 }
+}
+private struct DeviceKey: EnvironmentKey { static let defaultValue = Device.here }
+/// An iPad held upright: the presets lie above the board instead of beside it.
+private struct TallKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var isTall: Bool { get { self[TallKey.self] } set { self[TallKey.self] = newValue } } }
+extension EnvironmentValues { var device: Device { get { self[DeviceKey.self] } set { self[DeviceKey.self] = newValue } } }
+
 extension Color {
     init(hex: UInt32) { self.init(.sRGB, red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
 }
@@ -32,9 +54,10 @@ public enum Fonts {
 struct EditorButton: ButtonStyle {
     var main = false
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(Fonts.text(13 * u, main ? .semibold : .medium)).lineLimit(1).fixedSize()
-            .padding(.horizontal, 12 * u).frame(minHeight: 32 * u)
+        c.label.font(Fonts.text((device == .phone ? 14 : 13) * u, main ? .semibold : .medium)).lineLimit(1).fixedSize()
+            .padding(.horizontal, 12 * u).frame(minHeight: device.button * u)
             .foregroundColor(main ? Palette.onAccent : Palette.ink)
             .background(RoundedRectangle(cornerRadius: 7 * u).fill(main ? Palette.accent : c.isPressed ? Palette.hair : .clear))
             .overlay(RoundedRectangle(cornerRadius: 7 * u).strokeBorder(main ? .clear : Palette.line))
@@ -57,4 +80,61 @@ struct Plate<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 8 * u).fill(Palette.cream))
             .overlay(RoundedRectangle(cornerRadius: 8 * u).strokeBorder(Color(hex: 0x0B0B0C), lineWidth: 2 * u))
     }
+}
+
+/// Things next to each other; on a phone under each other.
+struct Across<Content: View>: View {
+    var alignment = VerticalAlignment.top, spacing: CGFloat = 12
+    @ViewBuilder let content: Content
+    @Environment(\.unit) private var u
+    @Environment(\.device) private var device
+    var body: some View {
+        if device == .phone { VStack(alignment: .leading, spacing: spacing * u) { content } } else { HStack(alignment: alignment, spacing: spacing * u) { content } }
+    }
+}
+
+/// Buttons in a row; on a phone they go on in the next row when the line is full.
+struct Row<Content: View>: View {
+    var spacing: CGFloat = 8
+    @ViewBuilder let content: Content
+    @Environment(\.unit) private var u
+    @Environment(\.device) private var device
+    var body: some View {
+        if device == .phone { Flow(gap: spacing * u) { content } } else { HStack(spacing: spacing * u) { content } }
+    }
+}
+struct Flow: Layout {
+    let gap: CGFloat
+    private func places(_ width: CGFloat, _ views: Subviews) -> (points: [CGPoint], size: CGSize) {
+        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, high: CGFloat = 0, wide: CGFloat = 0
+        for v in views {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0, x + s.width > width { x = 0; y += high + gap; high = 0 }
+            points.append(CGPoint(x: x, y: y)); x += s.width + gap; high = max(high, s.height); wide = max(wide, x - gap)
+        }
+        return (points, CGSize(width: wide, height: y + high))
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { places(proposal.width ?? .infinity, subviews).size }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (v, p) in zip(subviews, places(bounds.width + 0.5, subviews).points) { v.place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified) }
+    }
+}
+
+/// A fixed width, or on a phone all the width there is.
+private struct Wide: ViewModifier {
+    let width: CGFloat
+    @Environment(\.unit) private var u
+    @Environment(\.device) private var device
+    func body(content: Content) -> some View { if device == .phone { content.frame(maxWidth: .infinity) } else { content.frame(width: width * u) } }
+}
+/// A list that scrolls by itself needs a height on a phone, because there the whole page scrolls.
+private struct Tall: ViewModifier {
+    let height: CGFloat
+    @Environment(\.unit) private var u
+    @Environment(\.device) private var device
+    func body(content: Content) -> some View { content.frame(height: device == .phone ? height * u : nil) }
+}
+extension View {
+    func wide(_ width: CGFloat) -> some View { modifier(Wide(width: width)) }
+    func tallOnPhone(_ height: CGFloat) -> some View { modifier(Tall(height: height)) }
 }

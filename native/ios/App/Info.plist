@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>Pedal Editor</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>To connect to your Tank Pro without a cable.</string>
+<key>UIFileSharingEnabled</key><true/>
+<key>LSSupportsOpeningDocumentsInPlace</key><true/>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
+<key>NSHumanReadableCopyright</key><string>Unofficial, not affiliated with M-VAVE. Contains knowledge from mvave-re and openvave (MIT) and fonts under the SIL Open Font License.</string>
+<key>UTImportedTypeDeclarations</key><array><dict>
+<key>UTTypeIdentifier</key><string>io.github.tdolder.nam</string>
+<key>UTTypeDescription</key><string>NAM capture</string>
+<key>UTTypeConformsTo</key><array><string>public.data</string></array>
+<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>nam</string></array></dict>
+</dict></array>
+</dict></plist>

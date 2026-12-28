@@ -62,15 +62,81 @@ private struct BoardArt: View {
     }
 }
 
+/// A pedal that is being dragged. Apart from the session, so that a movement draws only the pedal in your hand and the line.
+@MainActor public final class Hand: ObservableObject {
+    @Published public internal(set) var block: Block?
+    /// The middle of the pedal in your hand, in points on the board.
+    @Published var place = CGPoint.zero
+    @Published public internal(set) var slot: BoardLayout.Slot?
+    private var grip = CGSize.zero
+    /// Under a finger you would not see the pedal, so there it hangs above it.
+    private var isTouch = false
+    /// Where the board is in the window; not published, only for the check that drags pedals.
+    public internal(set) var frame: CGRect?, layout: BoardLayout?
+
+    func take(_ item: BoardLayout.Item, at p: CGPoint, on l: BoardLayout, isTouch: Bool) {
+        self.isTouch = isTouch; let z = l.scale; grip = CGSize(width: (item.x + item.width / 2) * z - p.x, height: (item.y + BoardLayout.pedalHeight / 2) * z - p.y); block = item.block
+    }
+    /// `p` is the pointer on the board.
+    public func move(to p: CGPoint, on l: BoardLayout) {
+        guard let item = l.items.first(where: { $0.block == block }) else { return drop() }
+        let z = l.scale, w = item.width * z / 2, h = BoardLayout.pedalHeight * z / 2, c = CGPoint(x: p.x + grip.width, y: p.y + grip.height)
+        if isTouch {
+            // Only the finger decides
+            place = CGPoint(x: c.x, y: p.y - h - 26)
+            let new = l.slot(x: p.x / z, y: p.y / z); if new != slot { slot = new }
+            return
+        }
+        place = CGPoint(x: min(l.width * z - w, max(w, c.x)), y: min(l.height * z - h, max(h, c.y)))
+        // The middle of the pedal decides, as long as the pointer is near the board
+        let new = l.slot(x: p.x / z, y: p.y / z) == nil ? nil : l.slot(x: place.x / z, y: place.y / z); if new != slot { slot = new }
+    }
+    func drop() { block = nil; slot = nil; grip = .zero }
+}
+
+/// The pedal in your hand and the line that shows where it will land.
+private struct HandView: View {
+    @ObservedObject var hand: Hand
+    let layout: BoardLayout, z: Double
+    let unit: (Block) -> UnitView
+
+    var body: some View {
+        if let b = hand.block {
+            ZStack(alignment: .topLeading) {
+                unit(b).shadow(color: .black.opacity(0.6), radius: 8 * z, y: 5 * z).opacity(0.8).position(hand.place)
+                // On top of the pedal, which would hide it just where it lands
+                if let s = hand.slot {
+                    Capsule().fill(Palette.accent).overlay(Capsule().stroke(edge, lineWidth: 1.5 * z)).shadow(color: Palette.accent, radius: 5 * z).frame(width: 6 * z, height: (BoardLayout.pedalHeight + 12) * z)
+                        .position(x: s.x * z, y: (s.y + BoardLayout.pedalHeight / 2) * z)
+                }
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+}
+
+/// Dims the place that the pedal in your hand comes from.
+private struct Lifted: ViewModifier {
+    let isUp: Bool
+    func body(content: Content) -> some View { content.opacity(isUp ? 0.25 : 1) }
+}
+
 /// The pedalboard. Click a pedal for its settings, its footswitch to turn it on or off, or drag it to another place.
 struct BoardView: View {
     let layout: BoardLayout
     @ObservedObject var session: Session
     let editor: Editor
+    /// The second tap on a pedal turns it on or off.
+    var tapsSwitch = false
+    @Environment(\.device) private var device
+    /// Only changes when a pedal is picked up or put down.
+    @State private var up: Block?
+    @GestureState private var isDragging = false
 
     static func layout(_ blocks: [Block], room: CGFloat, most: CGFloat) -> BoardLayout {
-        BoardLayout(blocks: blocks, drawings: Dictionary(uniqueKeysWithValues: Block.allCases.map { ($0, UnitDrawing.of($0).width) }), room: room, most: most)
+        BoardLayout(blocks: blocks, drawings: widths, room: room, most: most)
     }
+    static let widths = Dictionary(uniqueKeysWithValues: Block.allCases.map { ($0, UnitDrawing.of($0).width) })
 
     /// The footswitch in the drawing: distance from the middle and the bottom, and its size.
     private static func pedalSwitch(_ b: Block, _ width: Double) -> (x: Double, bottom: Double, w: Double, h: Double) {
@@ -89,25 +155,52 @@ struct BoardView: View {
             ForEach(layout.items, id: \.block) { pedal($0, z).offset(x: $0.x * z, y: $0.y * z) }
         }
         .frame(width: layout.width * z, height: layout.height * z, alignment: .topLeading).clipped()
+        .overlay(alignment: .topLeading) { HandView(hand: session.hand, layout: layout, z: z) { drawing($0, z) } }
+        .coordinateSpace(name: "board")
+        .background { GeometryReader { g in let _ = note(g.frame(in: .global)); Color.clear } }
+        // Also when the drag is broken off by something else
+        .onChange(of: isDragging) { on in if !on { letGo() } }
+        .onDisappear { if up != nil { letGo() } }
+    }
+
+    private func note(_ f: CGRect) { session.hand.frame = f; session.hand.layout = layout }
+    private func letGo() { up = nil; session.hand.drop(); editor.isTurning = false }
+
+    private func drag(_ item: BoardLayout.Item) -> some Gesture {
+        DragGesture(minimumDistance: device.isTouch ? 9 : 4, coordinateSpace: .named("board")).updating($isDragging) { _, s, _ in s = true }
+            .onChanged { g in
+                guard session.isReady else { return }
+                if up == nil { up = item.block; editor.isTurning = true; session.hand.take(item, at: g.startLocation, on: layout, isTouch: device.isTouch) }
+                session.hand.move(to: g.location, on: layout)
+            }
+            .onEnded { _ in
+                let b = up, slot = session.hand.slot; letGo()
+                if let b, let slot, session.isReady { withAnimation(.easeOut(duration: 0.18)) { editor.move(b, toSlot: slot.index) } }
+            }
+    }
+
+    private func drawing(_ b: Block, _ z: Double) -> UnitView {
+        let preset = editor.now, list = Catalog.standard.parameters(b, model: preset.model(b), session.texts)
+        return UnitView(block: b, isOn: preset.isOn(b), knobs: list.enumerated().map { $1.fraction(preset.value(b, $0)) }, height: BoardLayout.pedalHeight * z)
     }
 
     private func pedal(_ item: BoardLayout.Item, _ z: Double) -> some View {
-        let b = item.block, preset = editor.now, t = session.texts, model = preset.model(b), list = Catalog.standard.parameters(b, model: model, t)
+        let b = item.block, preset = editor.now, t = session.texts, model = preset.model(b)
         let name = Catalog.standard.modelName(b, model: model, names: editor.names, t), chosen = b == session.block, s = BoardView.pedalSwitch(b, item.width), title = t("block." + b.code)
-        return UnitView(block: b, isOn: preset.isOn(b), knobs: list.enumerated().map { $1.fraction(preset.value(b, $0)) }, height: BoardLayout.pedalHeight * z)
+        return drawing(b, z).opacity(tapsSwitch && !preset.isOn(b) ? 0.5 : 1)
+            // Clearly off, while you can still see which pedal it is
+            .background { if tapsSwitch && !preset.isOn(b) { RoundedRectangle(cornerRadius: 11 * z).fill(Color(hex: 0x141518)).padding(EdgeInsets(top: 1 * z, leading: 1 * z, bottom: 5 * z, trailing: 1 * z)) } }
             .contentShape(Rectangle())
-            .onTapGesture { session.choose(b) }
+            .onTapGesture { if tapsSwitch && chosen { if session.isReady { editor.toggle(b) } } else { session.choose(b) } }
             .help(name).accessibilityElement().accessibilityLabel("\(title), \(name)").accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton).accessibilityAction { session.choose(b) }
-            .draggable("tank-block:\(b.rawValue)")
-            .dropDestination(for: String.self) { items, _ in
-                guard session.isReady, let n = items.first?.split(separator: ":"), n.count == 2, n[0] == "tank-block", let from = Int(n[1]).flatMap(Block.init) else { return false }
-                editor.move(from, to: b); return true
-            }
             .overlay { if chosen { RoundedRectangle(cornerRadius: 17 * z).strokeBorder(.white, lineWidth: 3 * z).padding(EdgeInsets(top: -5 * z, leading: -5 * z, bottom: -4 * z, trailing: -4 * z)).allowsHitTesting(false) } }
             .overlay(alignment: .topLeading) {
-                Button { editor.toggle(b) } label: { Color.clear.contentShape(Rectangle()) }
+                // Too small for a finger on the board of a phone
+                if device != .phone { Button { editor.toggle(b) } label: { Color.clear.contentShape(Rectangle()) }
                     .buttonStyle(.plain).frame(width: s.w * z, height: s.h * z).offset(x: (s.x - s.w / 2) * z, y: (BoardLayout.pedalHeight - s.bottom - s.h) * z)
-                    .disabled(!session.isReady).help(t(preset.isOn(b) ? "turn.off" : "turn.on")).accessibilityLabel(t("onoff", title)).accessibilityValue(t(preset.isOn(b) ? "on" : "off"))
+                    .disabled(!session.isReady).help(t(preset.isOn(b) ? "turn.off" : "turn.on")).accessibilityLabel(t("onoff", title)).accessibilityValue(t(preset.isOn(b) ? "on" : "off")) }
             }
+            .modifier(Lifted(isUp: up == b))
+            .highPriorityGesture(drag(item))
     }
 }

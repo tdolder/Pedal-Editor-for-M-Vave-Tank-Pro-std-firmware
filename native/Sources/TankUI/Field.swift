@@ -19,7 +19,7 @@ struct Field {
     var height: CGFloat?
     var color = Palette.ink, promptColor = Palette.soft
     /// The field lies on a light plate.
-    var isOnLight = false, isCentered = false
+    var isOnLight = false, isNumber = false, isCentered = false
     /// Typing starts or stops here.
     var onFocus: (Bool) -> Void = { _ in }
     /// Return was pressed.
@@ -128,8 +128,10 @@ extension Field: NSViewRepresentable {
     }
 }
 #else
+import UIKit
 extension Field: View {
-    @MainActor static func leave() {}
+    /// Stops typing and closes the keyboard.
+    @MainActor static func leave() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
     var body: some View { Line(field: self) }
 
     private struct Line: View {
@@ -138,6 +140,7 @@ extension Field: View {
         var body: some View {
             let f = field
             TextField("", text: f.$text, prompt: Text(f.prompt).foregroundColor(f.promptColor)).textFieldStyle(.plain).focused($focused)
+                .autocorrectionDisabled().textInputAutocapitalization(.never).keyboardType(f.isNumber ? .numbersAndPunctuation : .default).submitLabel(.done)
                 .font(f.face == .text ? Fonts.text(f.size) : f.face == .mono ? Fonts.mono(f.size) : Fonts.plate(f.size)).foregroundColor(f.color)
                 .multilineTextAlignment(f.isCentered ? .center : .leading).frame(height: f.height).environment(\.colorScheme, f.isOnLight ? .light : .dark)
                 .onChange(of: focused) { f.onFocus($0) }.onSubmit { f.onReturn() }.accessibilityLabel(f.label)

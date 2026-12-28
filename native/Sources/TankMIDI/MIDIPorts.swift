@@ -37,7 +37,14 @@ public final class MIDIPorts {
     private static func title(_ e: MIDIEndpointRef) -> String {
         [text(e, kMIDIPropertyManufacturer), text(e, kMIDIPropertyDisplayName)].filter { !$0.isEmpty }.joined(separator: " ")
     }
-    private static func online(_ e: MIDIEndpointRef) -> Bool { e != 0 && number(e, kMIDIPropertyOffline) != 1 }
+    private static func online(_ e: MIDIEndpointRef) -> Bool {
+        guard e != 0, number(e, kMIDIPropertyOffline) != 1 else { return false }
+        #if os(iOS)
+        // An iPhone or iPad always shows its own network port, also without any device.
+        if text(e, kMIDIPropertyDriverOwner) == "com.apple.AppleMIDIRTPDriver" || text(e, kMIDIPropertyName).hasPrefix("Network Session") { return false }
+        #endif
+        return true
+    }
     static var outputs: [MIDIEndpointRef] { (0..<MIDIGetNumberOfDestinations()).map(MIDIGetDestination).filter(online) }
     static var inputs: [MIDIEndpointRef] { (0..<MIDIGetNumberOfSources()).map(MIDIGetSource).filter(online) }
 

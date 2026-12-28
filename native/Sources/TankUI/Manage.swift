@@ -12,6 +12,7 @@ struct ChoiceField: View {
     var other: String?
     let set: (String) -> Void
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     var body: some View {
         let name = groups.lazy.flatMap(\.list).first { $0.id == chosen }?.name ?? other ?? "–"
         Menu {
@@ -21,7 +22,7 @@ struct ChoiceField: View {
         } label: {
             // Drawn here in full, because the standard label does not scale with the window.
             HStack(spacing: 6 * u) { Text(name).font(Fonts.text(13 * u, .medium)).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading); Image(systemName: "chevron.down").font(.system(size: 9 * u, weight: .semibold)) }
-                .foregroundColor(Palette.ink).padding(.horizontal, 9 * u).frame(maxWidth: .infinity, minHeight: 30 * u, maxHeight: 30 * u)
+                .foregroundColor(Palette.ink).padding(.horizontal, 9 * u).frame(maxWidth: .infinity, minHeight: device.field * u, maxHeight: device.field * u)
                 .background(RoundedRectangle(cornerRadius: 6 * u).fill(Palette.back)).overlay(RoundedRectangle(cornerRadius: 6 * u).strokeBorder(Palette.field)).contentShape(Rectangle())
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).accessibilityLabel(label).accessibilityValue(name)
@@ -68,13 +69,13 @@ struct ControlsPage: View {
         let t = session.texts, p = editor.now, settings = editor.settings(t)
         Sheet(title: t("feet.title", Preset.label(editor.index), p.name), session: session) { Button(t("feet.bank")) { session.start { await $0.copyFootswitches() } }.buttonStyle(EditorButton()).disabled(!session.isReady) } content: {
             VStack(alignment: .leading, spacing: 12 * u) {
-                HStack(spacing: 12 * u) { ForEach(0..<4, id: \.self) { foot($0, p, t) } }.fixedSize(horizontal: false, vertical: true)
-                HStack(alignment: .top, spacing: 12 * u) {
+                Across(alignment: .center) { ForEach(0..<4, id: \.self) { foot($0, p, t) } }.fixedSize(horizontal: false, vertical: true)
+                Across {
                     Card {
                         Heading(t("feet.knobs"))
                         HStack(alignment: .top, spacing: 12 * u) { ForEach(0..<3, id: \.self) { knob($0, p, settings, t) } }
                     }
-                    ForEach(0..<2, id: \.self) { i in Card { expression(i, p, settings, t) }.frame(width: 262 * u) }
+                    ForEach(0..<2, id: \.self) { i in Card { expression(i, p, settings, t) }.wide(262) }
                 }
                 Quiet(t("feet.help"))
             }
@@ -142,17 +143,18 @@ struct LibraryPage: View {
     @ObservedObject var session: Session
     let editor: Editor
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     var body: some View {
         let t = session.texts, b = session.libraryKind
         Sheet(title: t("lib.title"), session: session) {
             Link(destination: URL(string: "https://www.tone3000.com/")!) { HStack(spacing: 5 * u) { Text(verbatim: "TONE3000"); Image(systemName: "arrow.up.right").font(.system(size: 10 * u, weight: .semibold)) } }.buttonStyle(EditorButton()).help(t("t3k.hint"))
         } content: {
             VStack(spacing: 12 * u) {
-                HStack(spacing: 8 * u) {
-                    ForEach([(Block.amp, "lib.amps"), (.cab, "lib.cabs"), (.drive, "lib.drives")], id: \.1) { k, key in Button(t(key)) { session.libraryKind = k }.buttonStyle(ChoiceButton(isChosen: b == k)).accessibilityAddTraits(b == k ? .isSelected : []) }
+                Across(alignment: .center, spacing: 8) { Row {
+                    ForEach([(Block.amp, "lib.amps"), (.cab, "lib.cabs"), (.drive, "lib.drives")], id: \.1) { k, key in Button(t(key)) { session.libraryKind = k }.buttonStyle(ChoiceButton(isChosen: b == k)).accessibilityAddTraits(b == k ? .isSelected : []) } }
                     SearchField(text: $session.libraryQuery, prompt: t("model.search"), label: t("model.search"))
                 }
-                HStack(alignment: .top, spacing: 14 * u) { slots(b, t); Card { chosen(b, t) }.frame(width: 380 * u) }
+                Across(spacing: 14) { slots(b, t).tallOnPhone(300); Card { chosen(b, t) }.wide(380) }
             }
             .disabled(!session.isReady)
         }
@@ -172,7 +174,7 @@ struct LibraryPage: View {
                                 Text("\(m.id + 1)").foregroundColor(Palette.soft).frame(width: 28 * u, alignment: .leading); Text(m.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                                 if count[m.id] > 0 { Text(t(count[m.id] == 1 ? "count.1" : "count.n", count[m.id])).font(Fonts.text(12 * u)).foregroundColor(Palette.soft) }
                             }
-                            .font(Fonts.mono(12 * u)).padding(.horizontal, 10 * u).frame(maxWidth: .infinity, minHeight: 28 * u)
+                            .font(Fonts.mono(12 * u)).padding(.horizontal, 10 * u).frame(maxWidth: .infinity, minHeight: device.line * u)
                             .background(RoundedRectangle(cornerRadius: 5 * u).fill(m.id == session.librarySlot ? Color(hex: 0x32373E) : .clear)).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).id(m.id).accessibilityAddTraits(m.id == session.librarySlot ? .isSelected : [])
@@ -227,11 +229,14 @@ struct ManagePage: View {
     /// The preset of the backup to look at.
     @State private var one: Int?
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     var body: some View {
         let t = session.texts, here = Preset.label(editor.index)
         Sheet(title: t("files.title"), session: session) { EmptyView() } content: {
             VStack(alignment: .leading, spacing: 12 * u) {
-                HStack(alignment: .top, spacing: 12 * u) {
+                // Elsewhere this is in the bottom line of the window
+                if device == .phone, !editor.before.isEmpty { Button(t("slot.undo")) { session.start { await $0.undoSlots() } }.buttonStyle(EditorButton(main: true)) }
+                Across {
                     Card {
                         Heading(t("files.copyTitle", here, editor.now.name))
                         Named(name: t("files.to")) {
@@ -245,18 +250,18 @@ struct ManagePage: View {
                     }
                     Card {
                         Heading(t("files.single"))
-                        HStack(spacing: 8 * u) { Button(t("files.export", here)) { session.savePreset() }; Button(t("files.import")) { session.picking = .preset } }.buttonStyle(EditorButton())
+                        Row { Button(t("files.export", here)) { session.savePreset() }; Button(t("files.import")) { session.picking = .preset } }.buttonStyle(EditorButton())
                         Quiet(t("files.importHelp", here))
                     }
                     Card {
                         Heading(t("files.backup"))
-                        HStack(spacing: 8 * u) { Button(t("files.saveAll")) { editor.makeBackup() }; Button(t("files.restore")) { session.picking = .restore } }.buttonStyle(EditorButton())
+                        Row { Button(t("files.saveAll")) { editor.makeBackup() }; Button(t("files.restore")) { session.picking = .restore } }.buttonStyle(EditorButton())
                         if session.source == .pedal { Button(t("files.reread")) { session.start { await $0.reread() } }.buttonStyle(EditorButton()) }
                         Quiet(t("files.backupHelp"))
                         if let b = session.backup { restore(b, here, t) }
                     }
                 }
-                HStack { Quiet(t("about")); Spacer(); Button(t("source")) { session.leave() }.buttonStyle(EditorButton()) }
+                if device == .phone { Quiet(t("about")) } else { HStack { Quiet(t("about")); Spacer(); Button(t("source")) { session.leave() }.buttonStyle(EditorButton()) } }
             }
             .disabled(!session.isReady)
         }
@@ -270,7 +275,7 @@ struct ManagePage: View {
             Text(t(off.count == 1 ? "files.diff1" : "files.diff", off.count))
             Named(name: t("files.one")) { ChoiceField(label: t("files.one"), chosen: "\(chosen)", groups: [Items(id: "all", name: nil, list: off.map { Item(id: "\($0)", name: "\(Preset.label($0)) \(b.presets[$0].name)") })]) { one = Int($0) } }
             Button(t("files.loadOne", here)) { session.start { [session] in if await $0.open(chosen, from: b) { session.open(.sound) } } }.buttonStyle(EditorButton())
-            HStack(spacing: 8 * u) {
+            Row {
                 if session.isSure {
                     Button(t("cancel")) { session.isSure = false }.buttonStyle(EditorButton())
                     Button(t("files.yes", off.count)) { session.isSure = false; session.start { await $0.restore(b) } }.buttonStyle(EditorButton(main: true))
@@ -286,6 +291,7 @@ struct MIDIPage: View {
     @ObservedObject var session: Session
     let editor: Editor
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     var body: some View {
         let t = session.texts
         Sheet(title: t("midi"), session: session) {
@@ -293,7 +299,7 @@ struct MIDIPage: View {
             Button(t("midi.onMac")) { session.showsRemote = true }.buttonStyle(ChoiceButton(isChosen: session.showsRemote))
         } content: {
             VStack(alignment: .leading, spacing: 12 * u) {
-                HStack(alignment: .top, spacing: 14 * u) { if session.showsRemote { Card { source(t) }; Card { links(t) } } else { Card { own(t) }; Card { fixed(t) } } }
+                Across(spacing: 14) { if session.showsRemote { Card { source(t) }; Card { links(t) } } else { Card { own(t) }; Card { fixed(t) } } }
                 Quiet(t(session.showsRemote ? "ctl.help" : "play.save"))
             }
             .disabled(!session.isReady)
@@ -317,12 +323,13 @@ struct MIDIPage: View {
                     let name = editor.controllerName(n, t)
                     Button { session.controller = n } label: {
                         HStack(spacing: 10 * u) { Text("\(n + Controllers.first)").font(Fonts.mono(12 * u)).foregroundColor(Palette.soft).frame(width: 28 * u, alignment: .leading); Text(name ?? t("midi.none")).font(Fonts.text(13 * u)).foregroundColor(name == nil ? Palette.soft : Palette.ink).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
-                            .padding(.horizontal, 10 * u).frame(maxWidth: .infinity, minHeight: 28 * u).background(RoundedRectangle(cornerRadius: 5 * u).fill(n == i ? Color(hex: 0x32373E) : .clear)).contentShape(Rectangle())
+                            .padding(.horizontal, 10 * u).frame(maxWidth: .infinity, minHeight: device.line * u).background(RoundedRectangle(cornerRadius: 5 * u).fill(n == i ? Color(hex: 0x32373E) : .clear)).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).accessibilityAddTraits(n == i ? .isSelected : [])
                 }
             }
         }
+        .tallOnPhone(300)
     }
 
     @ViewBuilder private func fixed(_ t: Texts) -> some View {
@@ -336,6 +343,7 @@ struct MIDIPage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .tallOnPhone(300)
         Quiet(t("midi.channel"))
     }
 
@@ -378,6 +386,7 @@ struct MIDIPage: View {
                     }
                 }
             }
+            .tallOnPhone(min(300, CGFloat(r.links.count) * 52))
         }
     }
 }

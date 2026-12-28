@@ -90,7 +90,12 @@ public struct UnitDrawing: Sendable {
         return (f.defs, f.units.map { UnitDrawing(width: $0.width, source: $0.svg) }, f.plates)
     }()
     public static func of(_ block: Block) -> UnitDrawing { decoded.units[block.rawValue] }
-    public static var definitions: String { decoded.defs }
+    /// The colour gradients and patterns that the drawings refer to, by name.
+    public static let definitions: [String: SVGNode] = {
+        var out: [String: SVGNode] = [:]
+        func walk(_ n: SVGNode) { if let id = n.attributes["id"] { out[id] = n }; n.children.forEach(walk) }
+        SVG.parse(decoded.defs).map(walk); return out
+    }()
     /// 0 is INPUT, 1 is OUTPUT.
     public static var plates: [String] { decoded.plates }
 

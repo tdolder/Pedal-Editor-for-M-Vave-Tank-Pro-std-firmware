@@ -4,16 +4,25 @@ import TankCore
 /// The tuner changes many times a second, so only its own view listens to this.
 @MainActor final class TunerModel: ObservableObject { @Published var now: Player.Tuner? }
 
-/// A menu page next to the preset list: a title, its own buttons and "Close" (Esc).
+/// A menu page next to the preset list: a title, its own buttons and "Close" (Esc). On a phone it is a screen that scrolls, below a title of its own.
 struct Sheet<Buttons: View, Content: View>: View {
     let title: String
     @ObservedObject var session: Session
     @ViewBuilder let buttons: Buttons
     @ViewBuilder let content: Content
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     var body: some View {
+        if device == .phone {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12 * u) { Row { buttons }; content.frame(maxWidth: .infinity, alignment: .top) }.padding(.bottom, 14 * u)
+            }
+            .scrollDismissesKeyboard(.interactively)
+        } else { page }
+    }
+    private var page: some View {
         let t = session.texts
-        VStack(alignment: .leading, spacing: 14 * u) {
+        return VStack(alignment: .leading, spacing: 14 * u) {
             HStack(spacing: 8 * u) {
                 Text(title).font(Fonts.text(18 * u, .semibold)).accessibilityAddTraits(.isHeader)
                 Spacer(); buttons
@@ -36,11 +45,13 @@ struct Card<Content: View>: View {
 }
 
 /// A large button for playing.
-private struct BigButton: ButtonStyle {
+struct BigButton: ButtonStyle {
     var main = false, warning = false
+    /// As wide as the room; the label takes that width.
+    var isWide = false
     @Environment(\.unit) private var u
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(Fonts.text(15 * u, main ? .semibold : .medium)).lineLimit(1).fixedSize().padding(.horizontal, 18 * u).frame(minHeight: 46 * u)
+        c.label.font(Fonts.text(15 * u, main ? .semibold : .medium)).lineLimit(1).fixedSize(horizontal: !isWide, vertical: true).padding(.horizontal, (isWide ? 6 : 18) * u).frame(minHeight: 46 * u)
             .foregroundColor(main ? Palette.onAccent : warning ? Color(hex: 0xFF9A70) : Palette.ink)
             .background(RoundedRectangle(cornerRadius: 7 * u).fill(main ? Palette.accent : c.isPressed ? Palette.hair : .clear))
             .overlay(RoundedRectangle(cornerRadius: 7 * u).strokeBorder(main ? .clear : warning ? Palette.accent : Palette.line))
@@ -52,8 +63,9 @@ private struct BigButton: ButtonStyle {
 struct ChoiceButton: ButtonStyle {
     let isChosen: Bool
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(Fonts.text(13 * u, .medium)).lineLimit(1).fixedSize().padding(.horizontal, 12 * u).frame(minHeight: 32 * u)
+        c.label.font(Fonts.text(13 * u, .medium)).lineLimit(1).fixedSize().padding(.horizontal, 12 * u).frame(minHeight: device.button * u)
             .foregroundColor(isChosen ? Palette.back : Palette.ink)
             .background(RoundedRectangle(cornerRadius: 7 * u).fill(isChosen ? Palette.ink : c.isPressed ? Palette.hair : .clear))
             .overlay(RoundedRectangle(cornerRadius: 7 * u).strokeBorder(isChosen ? .clear : Palette.line)).contentShape(Rectangle())
@@ -65,13 +77,14 @@ struct LabelledDial: View {
     let label: String, value: Int, low: Int, high: Int
     let set: (Int, Bool) -> Void, hold: (Bool) -> Void
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     var body: some View {
         VStack(spacing: 0) {
             TurnDial(label: label, shown: "\(value)", value: value, low: low, high: high, size: 76 * u, set: set, hold: hold)
             Text("\(value)").font(Fonts.mono(13.5 * u)).frame(height: 18 * u)
             Text(label).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).frame(height: 16 * u)
         }
-        .frame(width: 120 * u)
+        .frame(width: (device == .phone ? 108 : 120) * u)
     }
 }
 
@@ -87,10 +100,47 @@ struct Quiet: View {
 struct DrumsPage: View {
     @ObservedObject var session: Session
     let editor: Editor
+    /// On a phone the list needs the room above the keyboard while you search.
+    @State private var isSearching = false
     @Environment(\.unit) private var u
-    var body: some View {
+    @Environment(\.device) private var device
+    var body: some View { if device == .phone { small } else { page } }
+
+    private var small: some View {
         let t = session.texts, p = editor.player
-        Sheet(title: t("drums"), session: session) { Button(t("play.show")) { p.showOnPedal() }.buttonStyle(EditorButton()).disabled(!session.isReady) } content: {
+        return VStack(spacing: 12 * u) {
+            if !isSearching {
+                HStack(spacing: 8 * u) {
+                    step("chevron.left", t("drums.prev")) { p.setPattern(p.pattern - 1) }
+                    Plate { HStack(spacing: 10 * u) { Text("\(p.pattern + 1)"); Text(p.patternName(p.pattern, t)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }.font(Fonts.plate(21 * u)).frame(height: 38 * u) }.accessibilityElement(children: .combine)
+                    step("chevron.right", t("drums.next")) { p.setPattern(p.pattern + 1) }
+                }
+                HStack(spacing: 8 * u) {
+                    Button { p.startDrums() } label: { Text(t("drums.start")).frame(maxWidth: .infinity) }.buttonStyle(BigButton(main: true, isWide: true))
+                    Button { p.stopDrums() } label: { Text(t("drums.stop")).frame(maxWidth: .infinity) }.buttonStyle(BigButton(isWide: true))
+                }
+                HStack(alignment: .top, spacing: 0) { dials(p, t) }.frame(maxWidth: .infinity).padding(.vertical, 10 * u).background(RoundedRectangle(cornerRadius: 12 * u).fill(Palette.panel))
+            }
+            patterns(p, t)
+        }
+        .disabled(!session.isReady)
+    }
+
+    @ViewBuilder private func dials(_ p: Player, _ t: Texts) -> some View {
+        LabelledDial(label: t("volume"), value: p.drumVolume, low: 0, high: 100, set: { v, _ in p.setDrumVolume(v) }) { editor.isTurning = $0 }
+        LabelledDial(label: t("tempo"), value: p.drumTempo, low: 40, high: 240, set: { p.setDrumTempo($0, more: $1) }) { editor.isTurning = $0 }
+        VStack(spacing: 0) {
+            Button(t(p.isSynced ? "on" : "off")) { p.setSynced(!p.isSynced) }.buttonStyle(ChoiceButton(isChosen: p.isSynced)).frame(height: 76 * u)
+                .accessibilityLabel(t("drums.sync")).accessibilityValue(t(p.isSynced ? "on" : "off"))
+            Color.clear.frame(width: 1, height: 18 * u)
+            Text(t("drums.sync")).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).frame(height: 16 * u).accessibilityHidden(true)
+        }
+        .frame(width: (device == .phone ? 108 : 120) * u)
+    }
+
+    private var page: some View {
+        let t = session.texts, p = editor.player
+        return Sheet(title: t("drums"), session: session) { Button(t("play.show")) { p.showOnPedal() }.buttonStyle(EditorButton()).disabled(!session.isReady) } content: {
             HStack(alignment: .top, spacing: 14 * u) {
                 Card { patterns(p, t) }.frame(width: 300 * u)
                 Card {
@@ -104,17 +154,7 @@ struct DrumsPage: View {
                         step("chevron.left", t("drums.prev")) { p.setPattern(p.pattern - 1) }
                         step("chevron.right", t("drums.next")) { p.setPattern(p.pattern + 1) }
                     }
-                    HStack(alignment: .top, spacing: 0) {
-                        LabelledDial(label: t("volume"), value: p.drumVolume, low: 0, high: 100, set: { v, _ in p.setDrumVolume(v) }) { editor.isTurning = $0 }
-                        LabelledDial(label: t("tempo"), value: p.drumTempo, low: 40, high: 240, set: { p.setDrumTempo($0, more: $1) }) { editor.isTurning = $0 }
-                        VStack(spacing: 0) {
-                            Button(t(p.isSynced ? "on" : "off")) { p.setSynced(!p.isSynced) }.buttonStyle(ChoiceButton(isChosen: p.isSynced)).frame(height: 76 * u)
-                                .accessibilityLabel(t("drums.sync")).accessibilityValue(t(p.isSynced ? "on" : "off"))
-                            Color.clear.frame(height: 18 * u)
-                            Text(t("drums.sync")).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).frame(height: 16 * u).accessibilityHidden(true)
-                        }
-                        .frame(width: 120 * u)
-                    }
+                    HStack(alignment: .top, spacing: 0) { dials(p, t) }
                     Text(t(p.isSynced ? "drums.follows" : "drums.own")).fixedSize(horizontal: false, vertical: true)
                     Quiet(t("play.save"))
                 }
@@ -130,14 +170,14 @@ struct DrumsPage: View {
     @ViewBuilder private func patterns(_ p: Player, _ t: Texts) -> some View {
         let q = session.patternQuery.trimmingCharacters(in: .whitespaces).lowercased(), chosen = p.pattern
         let list = (0..<100).filter { q.isEmpty || p.patternName($0, t).lowercased().contains(q) || String($0 + 1).hasPrefix(q) }
-        SearchField(text: $session.patternQuery, prompt: t("drums.search"), label: t("drums.search"))
+        SearchField(text: $session.patternQuery, prompt: t("drums.search"), label: t("drums.search")) { isSearching = $0 && device == .phone }
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(spacing: 1 * u) {
                     ForEach(list, id: \.self) { i in
                         Button { p.setPattern(i) } label: {
                             HStack(spacing: 10 * u) { Text("\(i + 1)").foregroundColor(Palette.soft).frame(width: 28 * u, alignment: .leading); Text(p.patternName(i, t)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
-                                .font(Fonts.mono(12 * u)).padding(.horizontal, 10 * u).frame(maxWidth: .infinity, minHeight: 28 * u)
+                                .font(Fonts.mono((device == .phone ? 14 : 12) * u)).padding(.horizontal, 10 * u).frame(maxWidth: .infinity, minHeight: device.line * u)
                                 .background(RoundedRectangle(cornerRadius: 5 * u).fill(i == chosen ? Color(hex: 0x32373E) : .clear)).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).id(i).accessibilityAddTraits(i == chosen ? .isSelected : [])
@@ -163,14 +203,14 @@ struct LooperPage: View {
     var body: some View {
         let t = session.texts, p = editor.player
         Sheet(title: t("looper"), session: session) { Button(t("play.show")) { p.showOnPedal() }.buttonStyle(EditorButton()).disabled(!session.isReady) } content: {
-            HStack(alignment: .top, spacing: 14 * u) {
+            Across(spacing: 14) {
                 Card {
-                    HStack(spacing: 8 * u) {
+                    Row {
                         Button(t("loop.go")) { p.record() }.buttonStyle(BigButton(main: true))
                         Button(t("loop.stop")) { p.stopLoop() }.buttonStyle(BigButton())
                     }
                     // On a line of its own, so the question fits and nothing else moves under the mouse.
-                    HStack(spacing: 8 * u) {
+                    Row {
                         if clearing {
                             Button(t("loop.keep")) { clearing = false }.buttonStyle(BigButton())
                             Button(t("loop.sure")) { clearing = false; p.clearLoop() }.buttonStyle(BigButton(warning: true))
@@ -196,7 +236,7 @@ struct LooperPage: View {
     private func row(_ title: String, _ list: [(key: String, on: Bool, act: () -> Void)]) -> some View {
         VStack(alignment: .leading, spacing: 6 * u) {
             Text(title)
-            HStack(spacing: 8 * u) { ForEach(list, id: \.key) { c in Button(session.texts(c.key), action: c.act).buttonStyle(ChoiceButton(isChosen: c.on)).accessibilityAddTraits(c.on ? .isSelected : []) } }
+            Row { ForEach(list, id: \.key) { c in Button(session.texts(c.key), action: c.act).buttonStyle(ChoiceButton(isChosen: c.on)).accessibilityAddTraits(c.on ? .isSelected : []) } }
         }
     }
 }
@@ -229,12 +269,15 @@ struct TunerPage: View {
 public struct TunerFace: View {
     let tuner: Player.Tuner?, isConnected: Bool, texts: Texts, open: () -> Void
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     public init(tuner: Player.Tuner?, isConnected: Bool, texts: Texts, open: @escaping () -> Void = {}) { self.tuner = tuner; self.isConnected = isConnected; self.texts = texts; self.open = open }
     private static let green = Color(hex: 0x3ECF7A)
 
     public var body: some View {
         let note = tuner?.note, good = tuner?.isInTune == true, off = Double(tuner?.offset ?? 0)
         let hint = !isConnected ? "play.demo" : tuner?.isOpen == false ? "tuner.closed" : note == nil ? "tuner.play" : good ? "tuner.ok" : off < 0 ? "tuner.low" : "tuner.high"
+        // The width of the scale
+        let w: CGFloat = device == .phone ? 340 : 640
         VStack(spacing: 14 * u) {
             Text(note.map { Player.Tuner.notes[$0] } ?? " ").font(Fonts.text(130 * u, .semibold)).foregroundColor(good ? TunerFace.green : Palette.ink).frame(height: 140 * u)
             ZStack {
@@ -246,9 +289,9 @@ public struct TunerFace: View {
                     }
                 }
                 Capsule().fill(good ? TunerFace.green : Palette.accent).frame(width: 8 * u, height: 100 * u)
-                    .offset(x: max(-1, min(1, off / 128)) * 288 * u).opacity(note == nil ? 0 : 1).animation(.linear(duration: 0.12), value: off)
+                    .offset(x: max(-1, min(1, off / 128)) * 0.45 * w * u).opacity(note == nil ? 0 : 1).animation(.linear(duration: 0.12), value: off)
             }
-            .frame(width: 640 * u, height: 112 * u).accessibilityHidden(true)
+            .frame(width: w * u, height: 112 * u).accessibilityHidden(true)
             Text(texts(hint)).font(Fonts.text(17 * u))
             // Always there, so nothing jumps when the tuner closes on the pedal.
             Button(texts("tuner.open"), action: open).buttonStyle(EditorButton(main: true)).opacity(isConnected && tuner?.isOpen != true ? 1 : 0).disabled(!isConnected || tuner?.isOpen == true)
@@ -264,6 +307,7 @@ struct StagePage: View {
     @ObservedObject var session: Session
     let editor: Editor
     @Environment(\.unit) private var u
+    @Environment(\.isTall) private var isTall
     var body: some View {
         let t = session.texts, p = editor.now, first = editor.index / 4 * 4
         VStack(spacing: 12 * u) {
@@ -278,7 +322,11 @@ struct StagePage: View {
                 }
                 .buttonStyle(EditorButton())
             }
-            HStack(spacing: 12 * u) { ForEach(first..<(first + 4), id: \.self) { pad($0, t) } }.disabled(!session.isReady)
+            Group {
+                if isTall { ForEach([first, first + 2], id: \.self) { i in HStack(spacing: 12 * u) { pad(i, t); pad(i + 1, t) } } }
+                else { HStack(spacing: 12 * u) { ForEach(first..<(first + 4), id: \.self) { pad($0, t) } } }
+            }
+            .disabled(!session.isReady)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

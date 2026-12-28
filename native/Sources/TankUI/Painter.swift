@@ -5,7 +5,6 @@ import TankCore
 struct Painter {
     /// A pedal that is off has dark lamps and tubes.
     var isOn = true
-    private static let shared: [String: SVGNode] = Dictionary(uniqueKeysWithValues: (SVG.parse(UnitDrawing.definitions)?.children ?? []).compactMap { n in n.attributes["id"].map { ($0, n) } })
 
     private enum Paint { case none, plain(GraphicsContext.Shading), pattern(SVGNode) }
 
@@ -67,7 +66,7 @@ struct Painter {
 
     private func paint(_ s: String, _ box: CGRect) -> Paint {
         if let c = Painter.color(s) { return .plain(.color(c)) }
-        guard s.hasPrefix("url(#"), let d = Painter.shared[String(s.dropFirst(5).dropLast())] else { return .none }
+        guard s.hasPrefix("url(#"), let d = UnitDrawing.definitions[String(s.dropFirst(5).dropLast())] else { return .none }
         if d.name == "pattern" { return .pattern(d) }
         let stops = d.children.map { Gradient.Stop(color: (Painter.color($0.attributes["stop-color"] ?? "") ?? .black).opacity($0.number("stop-opacity", 1)), location: $0.number("offset")) }
         let at = { (x: Double, y: Double) in CGPoint(x: box.minX + x * box.width, y: box.minY + y * box.height) }

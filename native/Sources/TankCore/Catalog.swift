@@ -97,7 +97,12 @@ public struct Texts: Sendable {
     public let language: String
     public init(_ language: String) { self.language = Texts.all[language] == nil ? "en" : language }
     public func callAsFunction(_ key: String, _ values: Any...) -> String {
+        #if os(iOS)
+        // Some texts are different on an iPhone or iPad, for example because there is no downloads folder.
+        var t = Texts.all[language]?[key + ".ios"] ?? Texts.all[language]?[key] ?? Texts.all["en"]?[key + ".ios"] ?? Texts.all["en"]?[key] ?? key
+        #else
         var t = Texts.all[language]?[key] ?? Texts.all["en"]?[key] ?? key
+        #endif
         for (i, v) in values.enumerated() { t = t.replacingOccurrences(of: "{\(i)}", with: "\(v)") }
         return t
     }
