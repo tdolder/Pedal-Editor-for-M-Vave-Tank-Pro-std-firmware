@@ -1,5 +1,5 @@
 // Over Bluetooth the pedal takes the same messages as over USB, but as they are: not repacked to 7 bits and without F0 and F7.
-// Long ones are cut in pieces. Found by openvave on a Tank-G (MIT, see THIRD-PARTY-NOTICES.md); the Tank Pro is taken to work alike.
+// Long ones are cut in pieces. Found by openvave on a Tank-G (MIT, see THIRD-PARTY-NOTICES.md); the Tank Pro works alike (firmware 40).
 
 public enum Wireless {
     /// Both services as Bluetooth names them: the one of the maker, with a line to and a line from the pedal, and that of plain MIDI.

@@ -4,11 +4,11 @@
 
 ![A Tank Pro on an orange 3D-printed stand, next to a MacBook running the editor](docs/tank-pro-and-editor.jpg)
 
-This project is for everyone with a Tank Pro who wants to keep the original firmware and still use a beautiful editor. Nothing is installed on your pedal: you connect it with a USB cable, and the editor reads and changes your presets.
+This project is for everyone with a Tank Pro who wants to keep the original firmware and still use a beautiful editor. Nothing is installed on your pedal: you connect it with a USB cable, or over Bluetooth on an iPhone or iPad, and the editor reads and changes your presets.
 
 > This is an unofficial hobby project. It is not made, supported or approved by M-VAVE. Use it at your own risk, and make a full backup first (**Manage** in the menu).
 
-The Mac app is a native app since version 1.0. There is also a version that runs in your browser.
+The Mac app is a native app since version 1.0. There is also an app for iPhone and iPad, which you build yourself with Xcode for now, and a version that runs in your browser.
 
 ## What it does
 
@@ -41,10 +41,11 @@ The editor does not update your firmware. For that, use the [software from M-VAV
 
 ### What has been tested
 
-The editor is used on a real Tank Pro with firmware 40, on a Mac. These parts have only been tested with a simulated pedal so far:
+The editor is used on a real Tank Pro with firmware 40, on a Mac and on an iPhone, there both over Bluetooth and with a USB-C cable. These parts have only been tested with a simulated pedal so far:
 
 - firmware 38
 - an external MIDI controller connected to the computer
+- the app on an iPad
 
 The Intel version of the Mac app has been built, but not yet been used on an Intel Mac.
 
@@ -65,6 +66,15 @@ You need macOS 13 or newer, on a Mac with Apple silicon or Intel.
 Only do this with a download from this page. If you prefer to build the app yourself, see [For developers](#for-developers).
 
 Coming from 0.25? Quit it first, then let the new app replace it. Your visible pedals, language and MIDI controller links are taken over. Backups made with 0.25 still work.
+
+### On your iPhone or iPad
+
+You need iOS or iPadOS 16 or newer, and a Mac with Xcode. The app is not in the App Store yet, so you put it on your device yourself. A free Apple account is enough; the app then works for seven days, after which you run it again.
+
+1. Download this project and open `native/ios/PedalEditor.xcodeproj` in Xcode.
+2. Choose your own team under **Signing & Capabilities**. If Xcode asks for it, change the bundle identifier into one of your own.
+3. Connect your device, select it at the top and press Run.
+4. Connect the pedal with a USB-C cable, or press and hold HOME on the pedal until its light flashes for Bluetooth. Close M-EFCS and tap **Connect**.
 
 ### In your browser
 
@@ -93,11 +103,11 @@ The orange stand in the photo is my own design. It tilts the Tank Pro towards yo
 
 ## For developers
 
-The Mac app is written in Swift and SwiftUI and talks to the pedal through CoreMIDI. The browser version is one HTML page without dependencies. Both share the model list, drawings and texts in `editor/`.
+The apps for Mac, iPhone and iPad are written in Swift and SwiftUI and talk to the pedal through CoreMIDI, or CoreBluetooth on an iPhone or iPad. The browser version is one HTML page without dependencies. Both share the model list, drawings and texts in `editor/`.
 
 | Path | Contents |
 |---|---|
-| `native/` | The Mac app, with its own [README](native/README.md) |
+| `native/` | The apps for Mac, iPhone and iPad, with their own [README](native/README.md) |
 | `editor/app.js`, `cat.js`, `shell.html` | The browser version, the model list and the page |
 | `editor/units.py` | Drawings of the pedals, amp and cabinet |
 | `editor/lang/` | Texts per language |
