@@ -52,13 +52,16 @@ private func saveInDocuments(_ name: String, _ data: Data) throws {
     static let arguments = ProcessInfo.processInfo.arguments
     static func prepare(_ around: inout Surroundings) {
         guard arguments.contains("-simulate"), let file = ProcessInfo.processInfo.environment["FIXTURE"], let x = try? Fixture.load(file) else { return }
-        let pedal = SimulatedPedal(x.pedal, ram: x.manage.ram, index: 8)
+        let pedal = SimulatedPedal(x.pedal, ram: x.manage.ram, index: Int(ProcessInfo.processInfo.environment["PRESET"] ?? "") ?? 8)
         around.ports = { [.init(id: 1, name: "Simulated TANK", isLikely: true)] }
         around.open = { _ in pedal }
         around.controllers = { [] }; around.listen = { _, _ in nil }; around.watchPorts = { _ in }
         around.keptPedals = { nil }; around.keepPedals = { _ in }; around.language = arguments.contains("-english") ? "en" : "nl"; around.keepLanguage = { _ in }
     }
-    static func begin(_ s: Session) { if arguments.contains("-sample") { s.openSample() } }
+    static func begin(_ s: Session) {
+        guard arguments.contains("-all"), s.editor == nil else { return }
+        s.openSample(); if let e = s.editor { Block.allCases.forEach(e.reveal) }
+    }
 }
 #endif
 

@@ -352,11 +352,11 @@ private struct PhonePad: View {
 }
 @MainActor private extension Session { func bankStep(_ n: Int) { start { e in await e.go((e.index + 4 * n + Preset.count) % Preset.count) } } }
 private struct StagePlate: View {
-    let texts: Texts, editor: Editor
+    init(_ s: Session, _ e: Editor) { label = Preset.label(e.index); name = e.now.name.isEmpty ? s.texts("noname") : e.now.name }
+    let label: String, name: String
     @Environment(\.unit) private var u
     var body: some View {
-        let p = editor.now
-        Plate { HStack(spacing: 10 * u) { Text(Preset.label(editor.index)); Text(p.name.isEmpty ? texts("noname") : p.name).lineLimit(1) }.font(Fonts.plate(21 * u)).frame(height: 38 * u) }.accessibilityElement(children: .combine)
+        Plate { HStack(spacing: 10 * u) { Text(label); Text(name).lineLimit(1) }.font(Fonts.plate(21 * u)).frame(height: 38 * u) }.accessibilityElement(children: .combine)
     }
 }
 
@@ -367,7 +367,7 @@ private struct PhoneStage: View {
     var body: some View {
         let t = session.texts, first = editor.index / 4 * 4
         VStack(spacing: 10 * u) {
-            HStack { StagePlate(texts: t, editor: editor); Spacer(); Text(verbatim: "\(editor.now.tempo) BPM").font(Fonts.mono(20 * u)).lineLimit(1).fixedSize() }
+            HStack { StagePlate(session, editor); Spacer(); Text(verbatim: "\(editor.now.tempo) BPM").font(Fonts.mono(20 * u)).lineLimit(1).fixedSize() }
             ForEach([first, first + 2], id: \.self) { i in HStack(spacing: 10 * u) { PhonePad(session: session, editor: editor, index: i, room: 142); PhonePad(session: session, editor: editor, index: i + 1, room: 142) } }
             HStack {
                 step("chevron.left", t("bank.prev"), -1); Text(t("bank.n", first / 4 + 1)).font(Fonts.text(15 * u, .semibold)).frame(maxWidth: .infinity); step("chevron.right", t("bank.next"), 1)
@@ -390,7 +390,7 @@ private struct PhoneStageLying: View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 Button(action: close) { Image(systemName: "xmark").font(.system(size: 14, weight: .medium)) }.buttonStyle(EditorButton()).accessibilityLabel(t("close"))
-                StagePlate(texts: t, editor: editor); Spacer(minLength: 0); Logo(); Spacer(minLength: 0)
+                StagePlate(session, editor); Spacer(minLength: 0); Logo(); Spacer(minLength: 0)
                 Text(verbatim: "\(editor.now.tempo) BPM").font(Fonts.mono(17)).lineLimit(1).fixedSize()
                 Button(t("bank.prev")) { session.bankStep(-1) }.buttonStyle(EditorButton()); Button(t("bank.next")) { session.bankStep(1) }.buttonStyle(EditorButton())
             }

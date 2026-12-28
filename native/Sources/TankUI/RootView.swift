@@ -491,13 +491,14 @@ struct NamePlate: View {
 
 /// A small dial with its number and name beside it: volume or tempo.
 struct TopDial: View {
-    let texts: Texts, key: String, low: Int, high: Int, size: CGFloat
+    /// The value is passed on by itself, because SwiftUI does not see a change behind `get` and would leave the dial as it was.
+    let texts: Texts, key: String, value: Int, low: Int, high: Int, size: CGFloat
     let get: () -> Int, set: (Int, Bool) -> Void, hold: (Bool) -> Void
     @Environment(\.unit) private var u
-    @MainActor static func volume(_ s: Session, _ e: Editor, _ size: CGFloat) -> TopDial { TopDial(texts: s.texts, key: "volume", low: 0, high: 100, size: size, get: { e.now.volume }, set: { e.setVolume($0, more: $1) }) { e.isTurning = $0 } }
-    @MainActor static func tempo(_ s: Session, _ e: Editor, _ size: CGFloat) -> TopDial { TopDial(texts: s.texts, key: "tempo", low: 40, high: 240, size: size, get: { e.now.tempo }, set: { e.setTempo($0, more: $1) }) { e.isTurning = $0 } }
+    @MainActor static func volume(_ s: Session, _ e: Editor, _ size: CGFloat) -> TopDial { TopDial(texts: s.texts, key: "volume", value: e.now.volume, low: 0, high: 100, size: size, get: { e.now.volume }, set: { e.setVolume($0, more: $1) }) { e.isTurning = $0 } }
+    @MainActor static func tempo(_ s: Session, _ e: Editor, _ size: CGFloat) -> TopDial { TopDial(texts: s.texts, key: "tempo", value: e.now.tempo, low: 40, high: 240, size: size, get: { e.now.tempo }, set: { e.setTempo($0, more: $1) }) { e.isTurning = $0 } }
     var body: some View {
-        let v = get(), name = texts(key)
+        let v = value, name = texts(key)
         HStack(spacing: 4 * u) {
             TurnDial(label: name, shown: "\(v)", value: v, low: low, high: high, size: size * u, set: set, hold: hold)
             VStack(alignment: .leading, spacing: 0) { NumberField(label: texts("as.number", name), value: v, now: get) { set($0, false) }; Text(name).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).fixedSize() }

@@ -39,7 +39,8 @@ import XCTest
 
     /// Turning, choosing, on and off, dragging, a model, undoing and saving.
     func testSound() {
-        start(); shot("sound")
+        // A preset with more pedals than the one the pedal starts with
+        app.launchEnvironment["PRESET"] = "2"; start(); shot("sound")
         let gain = dial("Gain"); XCTAssertTrue(gain.exists, "no dial Gain")
         let was = number(gain), up = was < 50; slide(gain, 0, up ? -60 : 60); let now = number(gain)
         XCTAssertTrue(up ? now > was + 15 : now < was - 15, "Gain went from \(was) to \(now)")
@@ -67,10 +68,10 @@ import XCTest
             let model = any("identifier == 'model'"), old = model.label; model.tap(); shot("models")
             let find = app.textFields.element(boundBy: app.textFields.count - 1); find.tap(); find.typeText("JCM"); shot("models-search")
             if app.buttons["Sluit"].exists { app.buttons["Sluit"].tap() }; Thread.sleep(forTimeInterval: 0.8); XCTAssertEqual(model.label, old)
-            any("identifier == 'options'").tap(); shot("options"); app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap(); Thread.sleep(forTimeInterval: 0.5)
+            any("identifier == 'options'").tap(); shot("options"); app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap(); Thread.sleep(forTimeInterval: 1)
         }
         // Another preset asks what to do with the changes
-        let other = any("label BEGINSWITH '3B ' OR label BEGINSWITH '3D '"); if other.exists { other.tap(); shot("question"); let stay = app.buttons["Blijf hier"]; XCTAssertTrue(stay.exists, "no question about changes"); if stay.exists { stay.tap() } }
+        let other = any("label BEGINSWITH '1B '"); if other.exists { other.tap(); shot("question"); let stay = app.buttons["Blijf hier"]; XCTAssertTrue(stay.exists, "no question about changes"); if stay.exists { stay.tap() } }
         app.buttons["Opslaan"].tap(); Thread.sleep(forTimeInterval: 3); shot("saved")
     }
 
@@ -86,14 +87,15 @@ import XCTest
             return
         }
         func bar(_ s: String) { any("identifier == 'bar.\(s)'").tap(); Thread.sleep(forTimeInterval: 0.5) }
-        bar("presets"); shot("presets"); let rows = any("label BEGINSWITH '4A '"); if rows.exists, rows.isHittable { rows.tap(); Thread.sleep(forTimeInterval: 1.5); shot("presets-other") }
+        bar("presets"); shot("presets"); app.buttons["Bank 7"].tap(); Thread.sleep(forTimeInterval: 1); let row = any("label BEGINSWITH '7B '"); XCTAssertTrue(row.exists && row.isHittable, "bank 7 is not in view"); row.tap(); Thread.sleep(forTimeInterval: 1.5); shot("presets-other")
+        bar("sound"); XCTAssertTrue(any("label BEGINSWITH '7C '").exists, "the other preset is not open"); shot("sound-other")
         bar("play"); shot("drums"); let v = dial("Volume"), n = number(v); slide(v, 0, n < 50 ? -50 : 50); XCTAssertNotEqual(number(v), n, "drum volume does not turn")
         app.buttons["Looper"].tap(); shot("looper"); app.buttons["Tuner"].tap(); Thread.sleep(forTimeInterval: 1); shot("tuner")
         bar("stage"); shot("stage"); XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 1.5); shot("stage-lying")
         app.buttons["Sluit"].tap(); Thread.sleep(forTimeInterval: 1.5); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1); shot("after-stage")
         bar("more"); shot("more")
         for page in ["Bediening", "Captures en IR's", "MIDI", "Beheer"] {
-            any("label BEGINSWITH '\(page)' AND elementType == 9").tap(); Thread.sleep(forTimeInterval: 0.6); shot("more-\(page.prefix(6))")
+            any("label BEGINSWITH \"\(page)\" AND elementType == 9").tap(); Thread.sleep(forTimeInterval: 0.6); shot("more-\(page.prefix(6))")
             if page == "Bediening" {
                 app.swipeUp(); Thread.sleep(forTimeInterval: 0.8); shot("more-Bedien-2")
                 let knob = any("value MATCHES '[0-9]+' AND label IN {'Gain','Level','Volume','Mix','Time','Max','Min','Hiel','Teen','Minimum','Maximum'}")
@@ -101,6 +103,17 @@ import XCTest
             } else { app.swipeUp(); shot("more-\(page.prefix(6))-2") }
             app.buttons["Terug"].tap(); Thread.sleep(forTimeInterval: 0.5)
         }
+    }
+
+    /// All ten pedals: two rows on a phone, and dragging from one to the other.
+    func testRows() {
+        app.launchArguments = ["-all"]; app.launch(); XCTAssertTrue(any("label BEGINSWITH 'AMP, '").waitForExistence(timeout: 10)); shot("all")
+        let list = pedals, before = order; XCTAssertEqual(before.count, 10); guard before.count == 10 else { return }
+        // Tapping the last pedals chooses them, also in the second row
+        list[9].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap(); Thread.sleep(forTimeInterval: 0.4); shot("all-last")
+        let from = list[1].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), to = list[8].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 300, thenHoldForDuration: 0.2); Thread.sleep(forTimeInterval: 0.6)
+        var want = before; let b = want.remove(at: 1); want.insert(b, at: 7); XCTAssertEqual(order, want, "dragging to the other row"); shot("all-dragged")
     }
 
     /// The parts of the app that work without a pedal.
