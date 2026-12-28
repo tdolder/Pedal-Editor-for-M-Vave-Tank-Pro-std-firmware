@@ -4,12 +4,16 @@ import UniformTypeIdentifiers
 
 /// What the screens need from the device they run on. The Mac app fills this in; an iPad app can do the same.
 public struct Surroundings {
-    public struct Port: Identifiable, Equatable { public let id: Int32, name: String, isLikely: Bool; public init(id: Int32, name: String, isLikely: Bool) { self.id = id; self.name = name; self.isLikely = isLikely } }
+    public struct Port: Identifiable, Equatable { public let id: Int32, name: String, isLikely: Bool, isWireless: Bool; public init(id: Int32, name: String, isLikely: Bool, isWireless: Bool = false) { self.id = id; self.name = name; self.isLikely = isLikely; self.isWireless = isWireless } }
     /// An error to show, as a key in the language files.
-    public struct Problem: Error { public let key: String; public init(_ key: String) { self.key = key } }
+    public struct Problem: Error { public let key: String, detail: String; public init(_ key: String, _ detail: String = "") { self.key = key; self.detail = detail } }
 
     public var ports: () throws -> [Port]
-    public var open: (Port) throws -> PedalTransport
+    public var open: @MainActor (Port) async throws -> PedalTransport
+    /// Looks for the pedal over Bluetooth, where the app can do that. Used when there is no pedal on a cable.
+    public var search: (@MainActor () async throws -> [Port])?
+    /// Calls back on the main thread when a Bluetooth connection breaks.
+    public var watchAir: (@escaping () -> Void) -> Void = { _ in }
     /// The version of another editor that is open now, because two apps should not talk to the pedal together.
     public var otherEditor: () -> String?
     /// The choice of visible pedals.
@@ -28,7 +32,7 @@ public struct Surroundings {
     public var keptLinks: () -> String? = { nil }
     public var keepLinks: (String) -> Void = { _ in }
 
-    public init(ports: @escaping () throws -> [Port], open: @escaping (Port) throws -> PedalTransport, otherEditor: @escaping () -> String? = { nil }, keptPedals: @escaping () -> String? = { nil }, keepPedals: @escaping (String) -> Void = { _ in },
+    public init(ports: @escaping () throws -> [Port], open: @escaping @MainActor (Port) async throws -> PedalTransport, otherEditor: @escaping () -> String? = { nil }, keptPedals: @escaping () -> String? = { nil }, keepPedals: @escaping (String) -> Void = { _ in },
                 saveFile: @escaping (String, Data) throws -> Void = { _, _ in throw Problem("err.blocked") }, language: String = "en", keepLanguage: @escaping (String) -> Void = { _ in }) {
         self.ports = ports; self.open = open; self.otherEditor = otherEditor; self.keptPedals = keptPedals; self.keepPedals = keepPedals; self.saveFile = saveFile; self.language = language; self.keepLanguage = keepLanguage
     }
@@ -86,7 +90,7 @@ public struct Surroundings {
     /// The pedal that is being dragged over the board.
     public let hand = Hand()
     public let remote: Remote
-    private var ear: (name: String, listener: AnyObject)?, port: Int32?, pickedFor = Picking.preset, sureToLink = false
+    private var ear: (name: String, listener: AnyObject)?, port: Surroundings.Port?, pickedFor = Picking.preset, sureToLink = false
     private let around: Surroundings
     private var link: PedalLink?
     private var work: Task<Void, Never>?
@@ -98,6 +102,7 @@ public struct Surroundings {
         remote.onChange = { [weak self] in self?.objectWillChange.send() }
         remote.toggleTuner = { [weak self] in if let self { self.open(self.tab == .tuner ? .sound : .tuner) } }
         around.watchPorts { [weak self] in MainActor.assumeIsolated { self?.portsChanged() } }
+        around.watchAir { [weak self] in MainActor.assumeIsolated { if let self, self.source == .pedal, self.port?.isWireless == true { self.lose { $0("lost.next", $0("lost.air")) } } } }
     }
 
     public var status: String { message(texts) }
@@ -258,7 +263,7 @@ public struct Surroundings {
 
     private func portsChanged() {
         if !remote.name.isEmpty || tab == .midi { attach() }
-        guard source == .pedal, let port, let now = try? around.ports(), !now.contains(where: { $0.id == port }) else { return }
+        guard source == .pedal, let port, !port.isWireless, let now = try? around.ports(), !now.contains(where: { $0.id == port.id }) else { return }
         lose { $0("lost.next", $0("lost.unplugged")) }
     }
 
@@ -271,10 +276,26 @@ public struct Surroundings {
         if let v = around.otherEditor() { message = { $0("trial.other", v) }; return }
         do {
             let ports = try around.ports(), likely = ports.filter(\.isLikely)
-            if ports.isEmpty { choices = []; message = { $0("link.noDevice") } }
-            else if likely.count == 1 { connect(to: likely[0]) }
+            if likely.count == 1 { connect(to: likely[0]) }
+            else if likely.isEmpty, let search = around.search { look(search, ports) }
+            else if ports.isEmpty { choices = []; message = { $0("link.noDevice") } }
             else { choices = ports; message = { $0("link.which") } }
         } catch { fail(error) }
+    }
+
+    /// No pedal on a cable, so perhaps over Bluetooth. `others` are devices on a cable that do not look like the pedal.
+    private func look(_ search: @escaping @MainActor () async throws -> [Surroundings.Port], _ others: [Surroundings.Port]) {
+        choices = []; connecting = Job(text: texts("job.search"), fraction: 0)
+        work = Task {
+            do {
+                let found = try await search()
+                if Task.isCancelled { return }
+                connecting = nil
+                if found.count == 1 { connect(to: found[0]) }
+                else if found.isEmpty && others.isEmpty { message = { $0("link.noDevice") } }
+                else { choices = found + others; message = { $0("link.which") } }
+            } catch { if !Task.isCancelled { connecting = nil; fail(error) } }
+        }
     }
 
     /// Nothing was chosen.
@@ -287,7 +308,10 @@ public struct Surroundings {
         connecting = Job(text: texts("job.link", port.name), fraction: 0)
         work = Task {
             do {
-                let l = PedalLink(try around.open(port)); link = l; await l.open()
+                let cable = try await around.open(port)
+                try Task.checkCancellation()
+                // Through the air an answer can take longer.
+                let l = PedalLink(cable, timeout: port.isWireless ? 4 : 1.5); link = l; await l.open()
                 let firmware = try await l.firmware()
                 connecting = Job(text: texts("job.read"), fraction: 0)
                 let read = try await l.presets { [weak self] f in Task { @MainActor [weak self] in if self?.connecting != nil { self?.connecting?.fraction = f * 0.9 } } }
@@ -295,7 +319,7 @@ public struct Surroundings {
                 let names = try await l.modelNames(), general = try await l.general(), i = try await l.currentIndex(), now = try await l.sounding()
                 try Task.checkCancellation()
                 connecting = nil
-                let e = Editor(saved: read, names: names, general: general, firmware: firmware, index: i, sounding: now, link: l, visibility: Visibility(kept: around.keptPedals())); self.port = port.id
+                let e = Editor(saved: read, names: names, general: general, firmware: firmware, index: i, sounding: now, link: l, visibility: Visibility(kept: around.keptPedals())); self.port = port
                 use(e, .pedal)
                 let odd = read.filter { !$0.isKnownFormat }.count, known = e.canWrite
                 message = { $0("read.done", read.count) + (odd > 0 ? " " + $0("read.odd", odd) : "") + (known ? "" : " " + $0("read.fw", firmware)) }
@@ -310,7 +334,7 @@ public struct Surroundings {
     }
 
     private func fail(_ error: Error) {
-        if let p = error as? Surroundings.Problem { message = { $0("trial.failed", $0(p.key)) }; return }
+        if let p = error as? Surroundings.Problem { message = { $0("trial.failed", $0(p.key, p.detail)) }; return }
         let m = describe(error)
         if case PedalError.otherDevice = error { message = m } else { message = { $0("trial.failed", m($0)) } }
     }

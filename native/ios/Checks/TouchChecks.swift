@@ -75,6 +75,12 @@ import XCTest
         app.buttons["Opslaan"].tap(); Thread.sleep(forTimeInterval: 3); shot("saved")
     }
 
+    /// Without a cable the app looks for the pedal over Bluetooth by itself.
+    func testWireless() {
+        app.launchArguments.append("-wireless"); start(); shot("wireless")
+        XCTAssertTrue(dial("Gain").exists, "no dial Gain")
+    }
+
     /// Every screen, and a dial on a page that scrolls.
     func testScreens() {
         start()

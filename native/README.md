@@ -15,7 +15,7 @@ Changes go through `Change`. Drums, looper and tuner also use plain MIDI control
 
 ## iPhone and iPad
 
-`ios/PedalEditor.xcodeproj` is the app for iPhone and iPad (iOS 16 and later). It uses the same package. An iPad has the screens of the Mac app, with the presets above the board when you hold it upright; a phone has screens of its own in `TankUI/Phone.swift`. Connect the pedal with a USB-C cable. Backups and presets come in the folder Pedal Editor of the Files app.
+`ios/PedalEditor.xcodeproj` is the app for iPhone and iPad (iOS 16 and later). It uses the same package. An iPad has the screens of the Mac app, with the presets above the board when you hold it upright; a phone has screens of its own in `TankUI/Phone.swift`. Connect the pedal with a USB-C cable or over Bluetooth: without a pedal on a cable the app looks for one in the air (`TankMIDI/Bluetooth.swift`, `TankCore/Wireless.swift`). Bluetooth does not work in the simulator and has not been tried on a real Tank Pro yet. Backups and presets come in the folder Pedal Editor of the Files app.
 
 To put it on your own device: open the project in Xcode, choose your team under Signing & Capabilities, change the bundle identifier into one of your own if Xcode asks for it, select your device and press Run. With a free Apple account the app works for seven days, after which you run it again.
 

@@ -23,7 +23,7 @@
     "discard.done.ios": "Your changes were discarded. Tap \"Undo\" to bring them back.",
     "leave.ios": "You have changes that are not saved yet. Tap again to leave anyway.",
     "link.mine.ios": "You saved presets while offline. They are not on your pedal and will be lost when you connect. Save a backup under Manage first, or tap again to connect anyway.",
-    "lost.next.ios": "{0} Tap \"Reconnect\" when it is plugged in again.",
+    "lost.next.ios": "{0} Tap \"Reconnect\" to continue.",
     "midi.onMac.ios": "Controller on this device",
     "model.host.ios": "From this device",
     "model.loaded.ios": "{0} is now in slot {1}. The previous model is saved as a file in the Files app.",
@@ -45,7 +45,16 @@
     "app.moveLeft": "Move {0} left",
     "app.moveRight": "Move {0} right",
     "app.hide": "Take {0} off the board",
-    "app.defaults": "Default values for {0}"
+    "app.defaults": "Default values for {0}",
+    "trial.1.ios": "Turn the pedal on. Connect it with a USB-C cable, or use Bluetooth: press and hold HOME on the pedal until its light flashes.",
+    "trial.failed.ios": "{0} Check that the pedal is on and nearby, close other editors and try again.",
+    "link.noDevice.ios": "No Tank Pro was found. Turn the pedal on and connect the USB-C cable, or press and hold HOME on the pedal until its light flashes for Bluetooth. Close M-EFCS on all your devices.",
+    "job.search": "Looking for your Tank Pro over Bluetooth",
+    "lost.air": "The Bluetooth connection was lost.",
+    "air.off": "Bluetooth is off on this device.",
+    "air.notAllowed": "This app may not use Bluetooth. Allow it in Settings, under Pedal Editor.",
+    "air.failed": "The pedal was found, but Bluetooth could not connect to it.",
+    "air.otherKind": "The pedal does not offer editing over Bluetooth in the way this app knows ({0})."
   },
   "nl": {
     "trial.text": "Na het verbinden worden alle presets gelezen. Aanpassingen hoor je meteen, maar ze worden pas bewaard als je op Opslaan klikt. Vóór de eerste keer opslaan komt er een back-up bij je downloads. Een back-up terugzetten en een eigen capture of IR laden vervangen iets op het pedaal; wat er stond wordt eerst bewaard.",
@@ -71,7 +80,7 @@
     "discard.done.ios": "Je wijzigingen zijn geannuleerd. Met \"Ongedaan maken\" haal je ze terug.",
     "leave.ios": "Je hebt wijzigingen die nog niet zijn opgeslagen. Tik nog eens om toch te stoppen.",
     "link.mine.ios": "Je hebt zonder verbinding presets opgeslagen. Die staan niet op je pedaal en vervallen bij het verbinden. Bewaar eerst een back-up via Beheer, of tik nog eens om toch te verbinden.",
-    "lost.next.ios": "{0} Tik op \"Verbind opnieuw\" als hij weer is aangesloten.",
+    "lost.next.ios": "{0} Tik op \"Verbind opnieuw\" om verder te gaan.",
     "midi.onMac.ios": "Controller op dit apparaat",
     "model.host.ios": "Vanaf dit apparaat",
     "model.loaded.ios": "{0} staat nu op plaats {1}. Het vorige model staat als bestand in de app Bestanden.",
@@ -93,6 +102,15 @@
     "app.moveLeft": "{0} naar links",
     "app.moveRight": "{0} naar rechts",
     "app.hide": "{0} van het bord halen",
-    "app.defaults": "Standaardwaarden voor {0}"
+    "app.defaults": "Standaardwaarden voor {0}",
+    "trial.1.ios": "Zet het pedaal aan. Sluit het aan met een USB-C-kabel of gebruik Bluetooth: houd HOME op het pedaal ingedrukt tot het lampje knippert.",
+    "trial.failed.ios": "{0} Controleer of het pedaal aanstaat en in de buurt is, sluit andere editors en probeer het opnieuw.",
+    "link.noDevice.ios": "Er is geen Tank Pro gevonden. Zet het pedaal aan en sluit de USB-C-kabel aan, of houd voor Bluetooth HOME op het pedaal ingedrukt tot het lampje knippert. Sluit M-EFCS op al je apparaten.",
+    "job.search": "Je Tank Pro zoeken via Bluetooth",
+    "lost.air": "De Bluetooth-verbinding is verbroken.",
+    "air.off": "Bluetooth staat uit op dit apparaat.",
+    "air.notAllowed": "Deze app mag Bluetooth niet gebruiken. Sta het toe in Instellingen, bij Pedal Editor.",
+    "air.failed": "Het pedaal is gevonden, maar verbinden via Bluetooth lukte niet.",
+    "air.otherKind": "Het pedaal biedt via Bluetooth geen bewerking aan op de manier die deze app kent ({0})."
   }
 }

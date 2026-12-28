@@ -9,11 +9,16 @@ import TankSim
 
 @MainActor private let session: Session = {
     var midi: MIDIPorts?
+    let air = BluetoothPedals(); var found: [BluetoothPedals.Found] = []
     func ports() throws -> MIDIPorts { if let midi { return midi }; let m = try MIDIPorts(); midi = m; return m }
     func words(_ error: Error) -> Error {
         switch error {
         case MIDIError.gone: return Surroundings.Problem("mac.outGone")
         case MIDIError.noInput: return Surroundings.Problem("link.noInput")
+        case AirError.off: return Surroundings.Problem("air.off")
+        case AirError.notAllowed: return Surroundings.Problem("air.notAllowed")
+        case AirError.failed: return Surroundings.Problem("air.failed")
+        case let AirError.otherKind(services): return Surroundings.Problem("air.otherKind", services)
         default: return error
         }
     }
@@ -21,12 +26,22 @@ import TankSim
     let language = kept.string(forKey: "language") ?? Locale.preferredLanguages.map { String($0.prefix(2)) }.first(where: known.contains) ?? "en"
     var around = Surroundings(
         ports: { try ports().list().map { .init(id: $0.id, name: $0.name, isLikely: $0.isLikely) } },
-        open: { p in do { return try ports().open(p.id) } catch { throw words(error) } },
+        open: { p in
+            do {
+                if p.isWireless { return try await air.open(found[Int(p.id)].id) }
+                return try ports().open(p.id)
+            } catch { throw words(error) }
+        },
         keptPedals: { kept.string(forKey: "pedalen") }, keepPedals: { kept.set($0, forKey: "pedalen") },
         saveFile: saveInDocuments, language: language, keepLanguage: { kept.set($0, forKey: "language") })
     around.controllers = { (try? ports().controllers()) ?? [] }
     around.listen = { name, hear in try? ports().listen(to: name, hear) }
     around.watchPorts = { f in (try? ports())?.onChange = f }
+    around.search = {
+        do { found = try await air.find() } catch { throw words(error) }
+        return found.enumerated().map { .init(id: Int32($0.offset), name: $0.element.name, isLikely: true, isWireless: true) }
+    }
+    around.watchAir = { air.onLost = $0 }
     around.keptLinks = { kept.string(forKey: "midi") }
     around.keepLinks = { kept.set($0, forKey: "midi") }
     #if DEBUG
@@ -55,6 +70,10 @@ private func saveInDocuments(_ name: String, _ data: Data) throws {
         let pedal = SimulatedPedal(x.pedal, ram: x.manage.ram, index: Int(ProcessInfo.processInfo.environment["PRESET"] ?? "") ?? 8)
         around.ports = { [.init(id: 1, name: "Simulated TANK", isLikely: true)] }
         around.open = { _ in pedal }
+        // Nothing on a cable, but a pedal in the air
+        around.search = arguments.contains("-wireless") ? { try? await Task.sleep(nanoseconds: 1_500_000_000); return [.init(id: 0, name: "Simulated TANK (Bluetooth)", isLikely: true, isWireless: true)] } : nil
+        if arguments.contains("-wireless") { around.ports = { [] } }
+        around.watchAir = { _ in }
         around.controllers = { [] }; around.listen = { _, _ in nil }; around.watchPorts = { _ in }
         around.keptPedals = { nil }; around.keepPedals = { _ in }; around.language = arguments.contains("-english") ? "en" : "nl"; around.keepLanguage = { _ in }
     }

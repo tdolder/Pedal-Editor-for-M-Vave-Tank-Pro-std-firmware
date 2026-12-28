@@ -74,6 +74,34 @@ await section("reading everything gives what the current editor shows") {
     check(device.asked.allSatisfy { $0.command == 0x11 || $0.command == 0x23 }, "only questions")
     await link.close()
 }
+/// The simulated pedal behind Bluetooth: the messages go through the air in pieces and are put together at the other end.
+final class ThroughTheAir: PedalTransport, @unchecked Sendable {
+    let pedal: SimulatedPedal, size: Int; var there = Wireless.Gatherer(), here = Wireless.Gatherer(), pieces = 0, largest = 0
+    init(_ p: SimulatedPedal, size: Int) { pedal = p; self.size = size }
+    func send(_ m: [UInt8]) throws {
+        switch Wireless.parcel(m) {
+        case nil: throw PedalError.blocked
+        case let .midi(b)?: check(b.prefix(2) == [0x80, 0x80], "time in front"); try pedal.send(Array(b[2...]))
+        case let .message(b)?: here.reset(); for p in Wireless.pieces(b, of: size) { pieces += 1; largest = max(largest, p.count); for whole in there.take(p) { try pedal.send(whole) } }
+        }
+    }
+    func setReceiver(_ r: @escaping @Sendable ([UInt8]) -> Void) {
+        pedal.setReceiver { [weak self] m in guard let self else { return }; for p in Wireless.pieces(SysEx.unpack(m)!, of: self.size) { for whole in self.here.take(p) { r(whole) } } }
+    }
+}
+await section("over Bluetooth everything is the same") {
+    for size in [20, 182, 244, 512] {
+        let d = SimulatedPedal(x.pedal), air = ThroughTheAir(d, size: size), link = PedalLink(air); await link.open()
+        check(try await link.firmware() == "40", "firmware"); compare(try await link.presets(), try await link.modelNames())
+        try await link.write(.store(3, Array(d.state.ram[..<Preset.size]))); check(Array(d.state.ram[(3 * Preset.size)..<(4 * Preset.size)]) == Array(d.state.ram[..<Preset.size]), "stored in pieces of \(size)")
+        try await link.control(Control(42, 127)); check(d.isTunerOpen, "tuner"); check(air.largest <= size, "piece of \(air.largest)"); await link.close()
+    }
+    var g = Wireless.Gatherer(); let a = Frame(command: 0x11, payload: []).bytes, b = Frame(command: 0, payload: [1]).bytes
+    check(g.take([9, 9, 9]).isEmpty && g.take(a + b) == [SysEx.pack(a), SysEx.pack(b)], "two at once, after rubbish"); check(g.take([0]).isEmpty && g.take(Array(a[1...])) == [SysEx.pack(a)], "one byte first")
+    check(g.take([0, 0x59, 0x23, 255, 255, 255]).isEmpty && g.take(a) == [SysEx.pack(a)], "an impossible length is dropped")
+    check(Wireless.parcel([0xB0, 119, 1]) == nil && Wireless.parcel(SysEx.pack(Frame(command: 0x21, payload: [0, 0, 0, 0, 0]).bytes)) == nil, "the same list of what may go out")
+    check(Wireless.isLikely(name: "TANK PRO_BLE", maker: []) && Wireless.isLikely(name: "", maker: [0x73, 0x69, 0x6E, 0x63, 0x6F]) && !Wireless.isLikely(name: "TV", maker: [0x4C, 0]), "which devices")
+}
 await section("lost answers, noise and many questions at once") {
     let link = PedalLink(device, timeout: 0.1); await link.open()
     device.set(lose: 2, noisy: true)
