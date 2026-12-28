@@ -17,7 +17,7 @@ struct GeneralPage: View {
                 VStack(alignment: .leading, spacing: 10 * u) {
                     Quiet(t("gen.follows"))
                     if isTall {
-                        equalizer(g, t).frame(height: 560 * u)
+                        equalizer(g, t).frame(minHeight: 320 * u, maxHeight: 560 * u)
                         Group { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }.fixedSize(horizontal: false, vertical: true)
                     } else { Across(spacing: 12) {
                         equalizer(g, t).frame(minWidth: device == .phone ? 0 : 480 * u)
