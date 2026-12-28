@@ -202,6 +202,7 @@ private struct WorkView: View {
                 case .library: LibraryPage(session: session, editor: editor)
                 case .midi: MIDIPage(session: session, editor: editor)
                 case .controls: ControlsPage(session: session, editor: editor)
+                case .general: GeneralPage(session: session, editor: editor)
                 case .manage: ManagePage(session: session, editor: editor)
                 default: TunerPage(session: session, editor: editor)
                 }

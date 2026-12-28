@@ -87,7 +87,7 @@ import XCTest
         if isPad {
             for side in ["portrait", "landscape"] {
                 XCUIDevice.shared.orientation = side == "portrait" ? .portrait : .landscapeLeft; Thread.sleep(forTimeInterval: 1.5)
-                for page in ["Klank", "Captures en IR's", "Drums", "Looper", "Tuner", "MIDI", "Bediening", "Beheer", "Podium"] { app.buttons[page].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.6); shot("\(side)-\(page.prefix(6))") }
+                for page in ["Klank", "Captures en IR's", "Drums", "Looper", "Tuner", "MIDI", "Bediening", "Algemeen", "Beheer", "Podium"] { app.buttons[page].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.6); shot("\(side)-\(page.prefix(6))") }
                 app.buttons["Klank"].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.5)
             }
             return

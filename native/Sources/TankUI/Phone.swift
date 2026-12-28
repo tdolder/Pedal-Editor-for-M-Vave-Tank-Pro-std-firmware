@@ -8,7 +8,7 @@ struct PhoneRoot: View {
         var key: String { switch self { case .sound: return "nav.sound"; case .play: return "app.play"; case .more: return "app.more"; default: return rawValue } }
         var icon: String { switch self { case .sound: return "dial.medium"; case .presets: return "list.bullet"; case .play: return "play"; case .stage: return "music.mic"; case .more: return "ellipsis" } }
         /// The pages of the editor that belong to this screen; the first one opens.
-        var pages: [Session.Tab] { switch self { case .sound, .presets: return [.sound]; case .play: return [.drums, .looper, .tuner]; case .stage: return [.stage]; case .more: return [.sound, .library, .midi, .controls, .manage] } }
+        var pages: [Session.Tab] { switch self { case .sound, .presets: return [.sound]; case .play: return [.drums, .looper, .tuner]; case .stage: return [.stage]; case .more: return [.sound, .library, .midi, .controls, .general, .manage] } }
     }
     @ObservedObject var session: Session
     let version: String, size: CGSize
@@ -129,6 +129,7 @@ struct PhoneRoot: View {
                     case .library: LibraryPage(session: session, editor: e)
                     case .midi: MIDIPage(session: session, editor: e)
                     case .controls: ControlsPage(session: session, editor: e)
+                    case .general: GeneralPage(session: session, editor: e)
                     default: ManagePage(session: session, editor: e)
                     }
                 }
@@ -417,6 +418,7 @@ private struct PhoneMore: View {
                 line("dial.low", t("nav.feet"), t("app.feet")) { open(.controls) }
                 line("square.and.arrow.down", t("lib.title"), t("app.lib")) { session.openLibrary(session.libraryKind) }
                 line("pianokeys", t("midi"), t("app.midi")) { open(.midi) }
+                line("slider.horizontal.3", t("general"), t("app.general")) { open(.general) }
                 line("archivebox", t("files.title"), t("app.files")) { open(.manage) }
                 HStack(spacing: 12 * u) {
                     Image(systemName: "globe").font(.system(size: 17 * u)).foregroundColor(Palette.accent).frame(width: 24 * u)

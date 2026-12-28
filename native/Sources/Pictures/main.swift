@@ -111,6 +111,8 @@ let part = CommandLine.arguments.dropFirst(2).first.flatMap { Int($0) }
     s.connect(); await wait("connected") { s.editor != nil && s.isReady }
     guard let e = s.editor else { return }
     await draw(s, "pedal"); s.open(.controls); await both(s, "pedal-controls")
+    s.open(.general); for (o, v) in [(0x3C, 1), (0x2C, 2), (0x2D, 0xFD), (0x2F, 3), (0x38, 60), (0x39, 0), (3, 1)] { pedal.turnGeneral(o, UInt8(v)) }
+    await wait("general settings follow the pedal") { e.generalSettings?.isEQOn == true && e.generalSettings?.lowCut == 60 }; await both(s, "pedal-general")
     s.open(.midi); await e.setController(0, (.amp, 1)); s.controller = 0; await both(s, "pedal-midi")
     s.showsRemote = true; s.chooseRemote("Voetpedaal"); s.learn(); await draw(s, "pedal-learning"); ear?([0xB0, 20, 90]); ear?([0xB0, 21, 0])
     await wait("linked") { s.remote.links.count == 1 && s.remote.learning == nil && kept.contains("cc:0:20") }; await both(s, "pedal-remote"); s.remote.remove(s.remote.links[0])

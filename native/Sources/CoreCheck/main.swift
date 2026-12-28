@@ -74,6 +74,16 @@ await section("reading everything gives what the current editor shows") {
     check(device.asked.allSatisfy { $0.command == 0x11 || $0.command == 0x23 }, "only questions")
     await link.close()
 }
+await section("general settings are read from the right places") {
+    var b = [UInt8](repeating: 0, count: 0xEE); check(GeneralSettings([]) == nil && GeneralSettings(Array(b[..<0xD4])) == nil, "nothing there")
+    // The values mvave-re read from its pedal
+    for (o, v) in [(4, 2), (0x28, 7), (0x29, 7), (0x2A, 7), (0x2B, 7), (0x30, 100), (0x32, 0xEE), (0x33, 2), (0x34, 0x40), (0x35, 6), (0x36, 0xA0), (0x37, 0x0F), (0x38, 19), (0x3A, 0x14), (0x3B, 0x50), (0xD4, 50), (0xD7, 0x12), (0xD8, 0xFF)] { b[o] = UInt8(v) }
+    let g = GeneralSettings(b)!; check(g.bands.map(\.frequency) == [100, 750, 1600, 4000] && g.bands.allSatisfy { $0.q == 0.7 && $0.gain == 0 } && !g.isEQOn && g.lowCut == nil && g.highCut == nil, "\(g)")
+    check(g.usb == 0 && g.usbLevel == 50 && g.right == 0 && g.tails == 2 && !g.isTunerMuted && g.colour == [0x12, 0xFF, 0], "\(g)"); for f in [20.0, 750, 20000] { check(abs(g.response(at: f)) < 1e-9, "flat at \(f)") }
+    b[0x2D] = 0xFA; b[0x38] = 80; let h = GeneralSettings(b)!; check(h.bands[1].gain == -6 && h.lowCut == 80 && abs(h.response(at: 750) + 6) < 0.05 && abs(h.response(at: 80) + 3) < 0.3, "\(h.response(at: 750)) \(h.response(at: 80))")
+    let d = SimulatedPedal(x.pedal), link = PedalLink(d); await link.open(); let e = Editor(saved: try await link.presets(), general: try await link.general(), firmware: try await link.firmware(), link: link); d.set()
+    d.turnGeneral(5, 3); try await e.pollGeneral(); check(e.generalSettings?.usb == 3 && d.asked.allSatisfy { $0.command == 0x23 }, "follows and never writes"); e.stop(); await link.close()
+}
 /// The simulated pedal behind Bluetooth: the messages go through the air in pieces and are put together at the other end.
 final class ThroughTheAir: PedalTransport, @unchecked Sendable {
     let pedal: SimulatedPedal, size: Int; var there = Wireless.Gatherer(), here = Wireless.Gatherer(), pieces = 0, largest = 0

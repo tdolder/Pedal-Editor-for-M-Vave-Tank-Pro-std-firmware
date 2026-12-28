@@ -43,7 +43,7 @@ public struct Surroundings {
     struct Job: Equatable { var text: String, fraction: Double }
     enum Source: Equatable { case nothing, sample, file, pedal, lost }
     public enum Tab: String, CaseIterable {
-        case sound, library, drums, looper, tuner, midi, controls, stage, manage
+        case sound, library, drums, looper, tuner, midi, controls, stage, general, manage
         /// The name in the language files.
         var key: String { switch self { case .sound: return "nav.sound"; case .library: return "lib.title"; case .controls: return "nav.feet"; case .manage: return "files.title"; default: return rawValue } }
     }
@@ -127,6 +127,7 @@ public struct Surroundings {
         tab = t; patternQuery = ""; leaving = false; isSure = false
         if t != .midi { remote.stopLearning() }
         if source != .lost { e.player.show(page) }
+        if t == .general, source == .pedal { Task { try? await e.pollGeneral() } }
         if t == .midi { attach(); if source == .pedal { Task { await e.readControllers() } } }
     }
     private var page: Player.Page? { switch tab { case .drums: return .drums; case .looper: return .looper; case .tuner: return .tuner; default: return nil } }
@@ -346,7 +347,7 @@ public struct Surroundings {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             if Task.isCancelled { return }
             if !e.isLocked, let v = around.otherEditor() { return lose { $0("trial.other", v) } }
-            do { try await e.poll(); try await e.player.poll(); missed = 0 } catch {
+            do { try await e.poll(); try await e.player.poll(); if tab == .general { try await e.pollGeneral() }; missed = 0 } catch {
                 if Task.isCancelled { return }
                 missed += 1
                 if missed == 3 { return lose { $0("lost.next", $0("lost.silent")) } }

@@ -1,0 +1,137 @@
+import SwiftUI
+import TankCore
+
+/// The settings of the pedal itself. The page follows the pedal; changing them here comes later.
+struct GeneralPage: View {
+    @ObservedObject var session: Session
+    let editor: Editor
+    @State private var band = 0
+    @Environment(\.unit) private var u
+    @Environment(\.device) private var device
+    var body: some View {
+        let t = session.texts
+        Sheet(title: t("general"), session: session) {} content: {
+            if !editor.canWrite { Text(t("gen.fw", editor.firmware)).fixedSize(horizontal: false, vertical: true) }
+            else if let g = editor.generalSettings {
+                VStack(alignment: .leading, spacing: 10 * u) {
+                    Quiet(t("gen.follows"))
+                    Across(spacing: 12) {
+                        equalizer(g, t).frame(minWidth: device == .phone ? 0 : 480 * u)
+                        VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }
+                    }
+                }
+            } else { Text(t("gen.none")).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    private func equalizer(_ g: GeneralSettings, _ t: Texts) -> some View {
+        let b = g.bands[band]
+        return Card {
+            HStack { Heading(t("gen.eq")); Spacer(); state(g.isEQOn, t) }
+            Quiet(t("gen.eqHelp"))
+            VStack(spacing: 12 * u) {
+                Curve(settings: g, chosen: band).frame(minHeight: 120 * u, maxHeight: device == .phone ? 170 * u : .infinity)
+                HStack(spacing: 6 * u) {
+                    ForEach(0..<4, id: \.self) { n in Button { band = n } label: { Text(t("gen.band", n + 1)).frame(maxWidth: .infinity) }.buttonStyle(Part(isChosen: n == band)).accessibilityAddTraits(n == band ? .isSelected : []) }
+                }
+                HStack(alignment: .top, spacing: 0) {
+                    dial(t("gen.freq"), hertz(b.frequency, t), place(b.frequency, 20, 20000))
+                    dial(t("gen.gain"), (b.gain > 0 ? "+" : "") + "\(b.gain) dB", Double(b.gain + 15) / 30)
+                    dial("Q", String(format: "%.1f", b.q).replacingOccurrences(of: ".", with: t("decimal")), place(Int(b.q * 10), 1, 100))
+                    if device != .phone { cuts(g, t) }
+                }
+                if device == .phone { HStack(alignment: .top, spacing: 0) { cuts(g, t) } }
+            }
+            .opacity(g.isEQOn ? 1 : 0.5)
+        }
+    }
+    @ViewBuilder private func cuts(_ g: GeneralSettings, _ t: Texts) -> some View {
+        dial(t("gen.low"), g.lowCut.map { hertz($0, t) } ?? t("off"), g.lowCut.map { place($0, 20, 1000) } ?? 0)
+        dial(t("gen.high"), g.highCut.map { hertz($0, t) } ?? t("off"), g.highCut.map { place($0, 1000, 20000) } ?? 1)
+    }
+    private func place(_ v: Int, _ low: Double, _ high: Double) -> Double { min(1, max(0, log(max(Double(v), 1) / low) / log(high / low))) }
+    private func hertz(_ v: Int, _ t: Texts) -> String {
+        if v < 1000 { return "\(v) Hz" }
+        let s = String(format: v % 1000 == 0 ? "%.0f" : v % 100 == 0 ? "%.1f" : "%.2f", Double(v) / 1000); return s.replacingOccurrences(of: ".", with: t("decimal")) + " kHz"
+    }
+    private func dial(_ name: String, _ shown: String, _ f: Double) -> some View {
+        VStack(spacing: 0) {
+            Dial(fraction: min(1, max(0, f)), size: 66 * u)
+            Text(shown).font(Fonts.mono(13 * u)).lineLimit(1).fixedSize().frame(height: 18 * u); Text(name).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).lineLimit(1).fixedSize().frame(height: 16 * u)
+        }
+        .frame(maxWidth: .infinity).accessibilityElement(children: .ignore).accessibilityLabel(name).accessibilityValue(shown)
+    }
+
+    private func usb(_ g: GeneralSettings, _ t: Texts) -> some View {
+        Card {
+            HStack(alignment: .top, spacing: 10 * u) {
+                VStack(alignment: .leading, spacing: 10 * u) { Heading(t("gen.usb")); choice((0...3).map { t("gen.usb\($0)") }, g.usb, t); if (0...3).contains(g.usb) { Quiet(t("gen.usbHelp\(g.usb)")) } }.frame(maxWidth: .infinity, alignment: .leading)
+                dial(t("gen.level"), "\(g.usbLevel)", Double(g.usbLevel) / 100).fixedSize()
+            }
+        }
+    }
+    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.right")); choice([t("gen.right0"), t("gen.right1")], g.right, t) } }
+    private func tails(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.tails")); choice((0...2).map { t("gen.tails\($0)") }, g.tails, t); if (0...2).contains(g.tails) { Quiet(t("gen.tailsHelp\(g.tails)")) } } }
+    private func lamps(_ g: GeneralSettings, _ t: Texts) -> some View {
+        Card {
+            Heading(t("gen.lamps"))
+            HStack(spacing: 12 * u) {
+                Footswitch(isLit: true, size: 62 * u, light: Color(.sRGB, red: Double(g.colour[0]) / 255, green: Double(g.colour[1]) / 255, blue: Double(g.colour[2]) / 255))
+                VStack(alignment: .leading, spacing: 2 * u) { ForEach(Array(zip(["gen.red", "gen.green", "gen.blue"], g.colour)), id: \.0) { k, v in Text("\(t(k)) \(v)").font(Fonts.mono(12 * u)).foregroundColor(Palette.soft).lineLimit(1) } }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+    private func mute(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.mute")); state(g.isTunerMuted, t); Quiet(t("gen.muteHelp")) } }
+
+    private func state(_ on: Bool, _ t: Texts) -> some View {
+        HStack(spacing: 8 * u) { Circle().fill(on ? Palette.lamp : Palette.lampOff).frame(width: 9 * u, height: 9 * u); Text(t(on ? "on" : "off")).font(Fonts.text(14 * u, .medium)) }
+    }
+    /// What the pedal is set to, among what it can be set to. A value this app does not know is shown as a number.
+    private func choice(_ names: [String], _ chosen: Int, _ t: Texts) -> some View {
+        let all = names.indices.contains(chosen) ? names : names + [t("unknown.n", chosen)]
+        return Flow(gap: 6 * u) {
+            ForEach(Array(all.enumerated()), id: \.offset) { i, name in
+                let on = i == min(chosen, names.count)
+                Text(name).font(Fonts.text(13 * u, .medium)).lineLimit(1).fixedSize().padding(.horizontal, 10 * u).frame(height: 28 * u).foregroundColor(on ? Palette.back : Palette.soft)
+                    .background(RoundedRectangle(cornerRadius: 7 * u).fill(on ? Palette.ink : Palette.panel)).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+}
+
+private struct Part: ButtonStyle {
+    let isChosen: Bool
+    @Environment(\.unit) private var u
+    @Environment(\.device) private var device
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(Fonts.text(13 * u, .medium)).lineLimit(1).frame(minHeight: device.button * u).foregroundColor(isChosen ? Palette.back : Palette.soft)
+            .background(RoundedRectangle(cornerRadius: 7 * u).fill(isChosen ? Palette.ink : Palette.panel)).contentShape(Rectangle())
+    }
+}
+
+/// The line of the equalizer from 20 Hz to 20 kHz, 15 dB up and down, with its four points.
+private struct Curve: View {
+    let settings: GeneralSettings, chosen: Int
+    @Environment(\.unit) private var u
+    var body: some View {
+        Canvas { c, s in
+            func x(_ f: Double) -> CGFloat { CGFloat(log(f / 20) / log(1000)) * s.width }
+            func y(_ d: Double) -> CGFloat { s.height / 2 - CGFloat(d / 15) * s.height / 2 }
+            func line(_ a: CGPoint, _ b: CGPoint, _ k: Color) { c.stroke(Path { $0.move(to: a); $0.addLine(to: b) }, with: .color(k), lineWidth: 1) }
+            func word(_ w: String, _ p: CGPoint, _ k: Color, _ anchor: UnitPoint) { c.draw(Text(w).font(Fonts.mono(11 * u)).foregroundColor(k), at: p, anchor: anchor) }
+            for f in [50.0, 100, 200, 500, 1000, 2000, 5000, 10000] { line(CGPoint(x: x(f), y: 0), CGPoint(x: x(f), y: s.height), Palette.chosen) }
+            for d in [-10.0, 0, 10] { line(CGPoint(x: 0, y: y(d)), CGPoint(x: s.width, y: y(d)), d == 0 ? Palette.line : Palette.chosen); word(d > 0 ? "+10" : "\(Int(d))", CGPoint(x: 5 * u, y: y(d) - 2 * u), Palette.soft, .bottomLeading) }
+            for (f, w) in [(100.0, "100"), (1000, "1k"), (10000, "10k")] { word(w, CGPoint(x: x(f) + 4 * u, y: s.height - 3 * u), Palette.soft, .bottomLeading) }
+            let steps = 160, points = (0...steps).map { i -> CGPoint in let f = 20 * pow(1000, Double(i) / Double(steps)); return CGPoint(x: x(f), y: y(max(-20, min(20, settings.response(at: f))))) }
+            c.fill(Path { $0.addLines(points + [CGPoint(x: s.width, y: y(0)), CGPoint(x: 0, y: y(0))]) }, with: .color(Palette.accent.opacity(0.16)))
+            c.stroke(Path { $0.addLines(points) }, with: .color(Palette.accent), lineWidth: 2.5 * u)
+            for (i, b) in settings.bands.enumerated() where b.frequency >= 20 && b.frequency <= 20000 {
+                let p = CGPoint(x: x(Double(b.frequency)), y: y(Double(max(-15, min(15, b.gain))))), r = 10 * u, disc = Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
+                c.fill(disc, with: .color(i == chosen ? Palette.cream : Palette.chosen)); c.stroke(disc, with: .color(i == chosen ? Palette.back : Palette.soft), lineWidth: 1.5 * u)
+                word("\(i + 1)", p, i == chosen ? Palette.dark : Palette.ink, .center)
+            }
+        }
+        .background(Palette.back).clipShape(RoundedRectangle(cornerRadius: 8 * u)).accessibilityHidden(true)
+    }
+}

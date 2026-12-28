@@ -40,7 +40,7 @@ private struct Named<Content: View>: View {
     var body: some View { VStack(alignment: .leading, spacing: 5 * u) { Text(name).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).lineLimit(1).accessibilityHidden(true); content } }
 }
 
-private struct Heading: View {
+struct Heading: View {
     let text: String
     init(_ text: String) { self.text = text }
     @Environment(\.unit) private var u

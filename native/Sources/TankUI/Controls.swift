@@ -49,6 +49,8 @@ struct Dial: View {
 /// The footswitch with a ring of light in three parts: orange for the preset on the pedal, cream for the others.
 struct Footswitch: View {
     let isLit: Bool, size: CGFloat
+    /// The colour when it is lit.
+    var light = Palette.accent
     var body: some View {
         Canvas { c, s in
             var c = c; c.scaleBy(x: s.width / 200, y: s.height / 200)
@@ -57,7 +59,7 @@ struct Footswitch: View {
             c.fill(disc(92), with: .color(edge)); c.stroke(disc(92), with: .color(Color(hex: 0x33373D)), lineWidth: 3)
             for start in [95.0, 215, 335] {
                 let arc = Path { $0.addArc(center: middle, radius: 74, startAngle: .degrees(start), endAngle: .degrees(start + 110), clockwise: false) }
-                c.stroke(arc, with: .color(isLit ? Palette.accent : Color(hex: 0xEFDFB4).opacity(0.7)), lineWidth: 22)
+                c.stroke(arc, with: .color(isLit ? light : Color(hex: 0xEFDFB4).opacity(0.7)), lineWidth: 22)
                 if isLit { c.stroke(arc, with: .color(.white.opacity(0.55)), lineWidth: 4) }
             }
             let nut = Path { p in
@@ -66,7 +68,7 @@ struct Footswitch: View {
             c.fill(nut, with: .color(Color(hex: 0x8B9097))); c.stroke(nut, with: .color(edge), style: StrokeStyle(lineWidth: 6, lineJoin: .round))
             c.fill(disc(35), with: .color(Color(hex: 0xCFD1D3))); c.stroke(disc(35), with: .color(edge), lineWidth: 6)
         }
-        .frame(width: size, height: size).shadow(color: isLit ? Palette.accent.opacity(0.4) : .clear, radius: size * 0.22).accessibilityHidden(true)
+        .frame(width: size, height: size).shadow(color: isLit ? light.opacity(0.4) : .clear, radius: size * 0.22).accessibilityHidden(true)
     }
 }
 
