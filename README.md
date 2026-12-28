@@ -41,11 +41,10 @@ The editor does not update your firmware. For that, use the [software from M-VAV
 
 ### What has been tested
 
-The editor is used on a real Tank Pro with firmware 40, on a Mac and on an iPhone, there both over Bluetooth and with a USB-C cable. These parts have only been tested with a simulated pedal so far:
+The editor is used on a real Tank Pro with firmware 40, on a Mac, an iPhone and an iPad. On the iPhone, both Bluetooth and a USB-C cable have been tried. These parts have only been tested with a simulated pedal so far:
 
 - firmware 38
 - an external MIDI controller connected to the computer
-- the app on an iPad
 
 The Intel version of the Mac app has been built, but not yet been used on an Intel Mac.
 
