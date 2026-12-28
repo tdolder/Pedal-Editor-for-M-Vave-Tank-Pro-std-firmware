@@ -33,7 +33,7 @@ struct PhoneRoot: View {
                     }
                     .frame(maxWidth: isLying ? .infinity : 393 * u)
                 }
-            } else { StartView(session: session).padding(.horizontal, 20).padding(.top, 8) }
+            } else { StartView(session: session, version: version).padding(.horizontal, 20).padding(.top, 8) }
         }
         .overlay(alignment: .bottom) { notes(u).padding(.horizontal, 14 * u).padding(.bottom, session.editor == nil ? 12 : 62 * u) }
         .environment(\.unit, u).environment(\.device, .phone).font(Fonts.text(14 * u)).foregroundColor(Palette.ink)

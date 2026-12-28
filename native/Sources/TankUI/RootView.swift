@@ -13,7 +13,7 @@ public struct RootView: View {
                 let isTall = Device.here != .mac && g.size.height > g.size.width, u = isTall ? min(g.size.width / 1032, g.size.height / 1100) : max(0.6, min(g.size.width / 1400, g.size.height / 760))
                 VStack(spacing: 0) {
                     TopBar(session: session).padding([.horizontal, .top], 12 * u)
-                    if let e = session.editor { WorkView(session: session, editor: e) } else { StartView(session: session) }
+                    if let e = session.editor { WorkView(session: session, editor: e) } else { StartView(session: session, version: version) }
                     footer(u)
                 }
                 .environment(\.unit, u).environment(\.isTall, isTall).font(Fonts.text(13 * u)).foregroundColor(Palette.ink)
@@ -114,6 +114,7 @@ struct Languages: View {
 
 struct StartView: View {
     @ObservedObject var session: Session
+    let version: String
     @Environment(\.unit) private var u
     @Environment(\.device) private var device
     var body: some View {
@@ -127,7 +128,10 @@ struct StartView: View {
     private var content: some View {
         let t = session.texts, small = device == .phone
         return VStack(alignment: .leading, spacing: 20 * u) {
-            Plate { HStack(alignment: .firstTextBaseline, spacing: 9 * u) { Text(verbatim: "Pedal Editor").font(Fonts.plate(38 * u)); Text(verbatim: "by Mr.Tee").font(Fonts.plate(23 * u)).foregroundColor(Color(hex: 0xA5371F)) }.padding(5 * u) }
+            VStack(alignment: .leading, spacing: 8 * u) {
+                Plate { HStack(alignment: .firstTextBaseline, spacing: 9 * u) { Text(verbatim: "Pedal Editor").font(Fonts.plate(38 * u)); Text(verbatim: "by Mr.Tee").font(Fonts.plate(23 * u)).foregroundColor(Color(hex: 0xA5371F)) }.padding(5 * u) }
+                Text("\(t("version")) \(version)").font(Fonts.mono(13 * u)).foregroundColor(Palette.soft).accessibilityIdentifier("version")
+            }
             HStack(spacing: (small ? 4 : 8) * u) { ForEach(Block.allCases) { UnitView(block: $0, isOn: true, height: (small ? 32 : 78) * u) } }
             Text(t("trial.title")).font(Fonts.text(26 * u, .semibold))
             Text(t("trial.text")).foregroundColor(Palette.soft).fixedSize(horizontal: false, vertical: true)
