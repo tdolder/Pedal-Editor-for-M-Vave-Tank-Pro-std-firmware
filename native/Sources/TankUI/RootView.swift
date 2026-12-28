@@ -528,9 +528,9 @@ struct ModelList: View {
                             }
                             .buttonStyle(.plain).id(m.id).accessibilityAddTraits(m.id == now ? .isSelected : [])
                         }
-                        if list.isEmpty { Text(t("model.none")).foregroundColor(Palette.soft).padding(12 * u) }
                     }
                 }
+                .overlay(alignment: .top) { if list.isEmpty { Text(t("model.none")).foregroundColor(Palette.soft).padding(12 * u) } }
                 .onAppear { reader.scrollTo(now, anchor: .center) }
                 .onChange(of: now) { n in reader.scrollTo(n) }
             }

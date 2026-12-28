@@ -133,8 +133,12 @@ await section("the board has the same layout") {
     } } }
 }
 await section("every drawing can be read") {
-    func walk(_ n: SVGNode) { if let d = n.attributes["d"] { check(!(SVG.path(d) ?? []).isEmpty, "path \(d.prefix(60))") }; n.children.forEach(walk) }
-    for s in Block.allCases.flatMap({ [UnitDrawing.of($0).svg(), UnitDrawing.of($0).svg { _ in 0.25 }] }) + UnitDrawing.plates.map({ "<g>\($0)</g>" }) + [UnitDrawing.definitions] {
+    func walk(_ n: SVGNode) {
+        for p in [n.attributes["fill"], n.attributes["stroke"]].compactMap({ $0 }) where p.hasPrefix("url(#") { check(UnitDrawing.definitions[String(p.dropFirst(5).dropLast())]?.children.isEmpty == false, "nothing is called \(p)") }
+        if let d = n.attributes["d"] { check(!(SVG.path(d) ?? []).isEmpty, "path \(d.prefix(60))") }; n.children.forEach(walk)
+    }
+    check(UnitDrawing.definitions.count == 7, "definitions: \(UnitDrawing.definitions.keys)")
+    for s in Block.allCases.flatMap({ [UnitDrawing.of($0).svg(), UnitDrawing.of($0).svg { _ in 0.25 }] }) + UnitDrawing.plates.map({ "<g>\($0)</g>" }) {
         check(!s.contains("{"), "values filled in")
         for part in [s] { if let n = SVG.parse("<g>\(part)</g>") { walk(n); check(!n.children.isEmpty, "empty") } else { check(false, "SVG \(s.prefix(60))") } }
     }

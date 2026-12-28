@@ -393,7 +393,9 @@ private struct PhoneStageLying: View {
                 Button(action: close) { Image(systemName: "xmark").font(.system(size: 14, weight: .medium)) }.buttonStyle(EditorButton()).accessibilityLabel(t("close"))
                 StagePlate(session, editor); Spacer(minLength: 0); Logo(); Spacer(minLength: 0)
                 Text(verbatim: "\(editor.now.tempo) BPM").font(Fonts.mono(17)).lineLimit(1).fixedSize()
-                Button(t("bank.prev")) { session.bankStep(-1) }.buttonStyle(EditorButton()); Button(t("bank.next")) { session.bankStep(1) }.buttonStyle(EditorButton())
+                ForEach([(-1, "chevron.left", "bank.prev"), (1, "chevron.right", "bank.next")], id: \.0) { n, icon, name in
+                    Button { session.bankStep(n) } label: { Image(systemName: icon).font(.system(size: 16, weight: .medium)).frame(width: 30) }.buttonStyle(EditorButton()).accessibilityLabel(t(name))
+                }
             }
             HStack(spacing: 12) { ForEach(first..<(first + 4), id: \.self) { PhonePad(session: session, editor: editor, index: $0, room: 142) } }
         }
