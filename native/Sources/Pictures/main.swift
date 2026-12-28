@@ -10,7 +10,7 @@ let folder = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "pi
 /// The work can be split over four runs at the same time.
 let part = CommandLine.arguments.dropFirst(2).first.flatMap { Int($0) }
 
-@MainActor func draw(_ s: Session, _ name: String, _ w: Double = 1400, _ h: Double = 760) async { await draw(RootView(session: s, version: "1.1"), name, w, h) }
+@MainActor func draw(_ s: Session, _ name: String, _ w: Double = 1400, _ h: Double = 760) async { await draw(RootView(session: s, version: "1.2"), name, w, h) }
 @MainActor func both(_ s: Session, _ name: String) async { await draw(s, name); await draw(s, name + "-960", 960, 600) }
 @MainActor func draw(_ content: some View, _ name: String, _ w: Double, _ h: Double) async {
     let view = NSHostingView(rootView: content)
@@ -58,7 +58,7 @@ let part = CommandLine.arguments.dropFirst(2).first.flatMap { Int($0) }
 @MainActor func dragging() async {
     let s = sample("nl"), w = 1400.0, h = 760.0; guard let e = s.editor else { return }
     for b in Block.allCases { e.reveal(b) }
-    let view = NSHostingView(rootView: RootView(session: s, version: "1.1")), window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: w, height: h), styleMask: [.borderless], backing: .buffered, defer: false)
+    let view = NSHostingView(rootView: RootView(session: s, version: "1.2")), window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: w, height: h), styleMask: [.borderless], backing: .buffered, defer: false)
     // SwiftUI only hears the mouse in a window that is open, so it opens far outside the screen
     window.setFrameOrigin(NSPoint(x: -20000, y: -20000)); window.orderBack(nil)
     window.isReleasedWhenClosed = false; window.contentView = view; view.frame = NSRect(x: 0, y: 0, width: w, height: h); view.layoutSubtreeIfNeeded(); try? await Task.sleep(nanoseconds: 700_000_000)
@@ -111,7 +111,7 @@ let part = CommandLine.arguments.dropFirst(2).first.flatMap { Int($0) }
     s.connect(); await wait("connected") { s.editor != nil && s.isReady }
     guard let e = s.editor else { return }
     await draw(s, "pedal"); s.open(.controls); await both(s, "pedal-controls")
-    s.open(.general); for (o, v) in [(0x3C, 1), (0x2C, 2), (0x2D, 0xFD), (0x2F, 3), (0x38, 60), (0x39, 0), (3, 1)] { pedal.turnGeneral(o, UInt8(v)) }
+    s.open(.general); pedal.setGeneral()
     await wait("general settings follow the pedal") { e.generalSettings?.isEQOn == true && e.generalSettings?.lowCut == 60 }; await both(s, "pedal-general")
     s.open(.midi); await e.setController(0, (.amp, 1)); s.controller = 0; await both(s, "pedal-midi")
     s.showsRemote = true; s.chooseRemote("Voetpedaal"); s.learn(); await draw(s, "pedal-learning"); ear?([0xB0, 20, 90]); ear?([0xB0, 21, 0])

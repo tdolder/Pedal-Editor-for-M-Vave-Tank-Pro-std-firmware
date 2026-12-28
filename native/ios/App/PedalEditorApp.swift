@@ -68,6 +68,7 @@ private func saveInDocuments(_ name: String, _ data: Data) throws {
     static func prepare(_ around: inout Surroundings) {
         guard arguments.contains("-simulate"), let file = ProcessInfo.processInfo.environment["FIXTURE"], let x = try? Fixture.load(file) else { return }
         let pedal = SimulatedPedal(x.pedal, ram: x.manage.ram, index: Int(ProcessInfo.processInfo.environment["PRESET"] ?? "") ?? 8)
+        pedal.setGeneral()
         around.ports = { [.init(id: 1, name: "Simulated TANK", isLikely: true)] }
         around.open = { _ in pedal }
         // Nothing on a cable, but a pedal in the air

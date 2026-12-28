@@ -8,6 +8,7 @@ struct GeneralPage: View {
     @State private var band = 0
     @Environment(\.unit) private var u
     @Environment(\.device) private var device
+    @Environment(\.isTall) private var isTall
     var body: some View {
         let t = session.texts
         Sheet(title: t("general"), session: session) {} content: {
@@ -15,10 +16,13 @@ struct GeneralPage: View {
             else if let g = editor.generalSettings {
                 VStack(alignment: .leading, spacing: 10 * u) {
                     Quiet(t("gen.follows"))
-                    Across(spacing: 12) {
+                    if isTall {
+                        equalizer(g, t).frame(height: 560 * u)
+                        Group { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }.fixedSize(horizontal: false, vertical: true)
+                    } else { Across(spacing: 12) {
                         equalizer(g, t).frame(minWidth: device == .phone ? 0 : 480 * u)
                         VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }
-                    }
+                    } }
                 }
             } else { Text(t("gen.none")).fixedSize(horizontal: false, vertical: true) }
         }
@@ -122,7 +126,7 @@ private struct Curve: View {
             func word(_ w: String, _ p: CGPoint, _ k: Color, _ anchor: UnitPoint) { c.draw(Text(w).font(Fonts.mono(11 * u)).foregroundColor(k), at: p, anchor: anchor) }
             for f in [50.0, 100, 200, 500, 1000, 2000, 5000, 10000] { line(CGPoint(x: x(f), y: 0), CGPoint(x: x(f), y: s.height), Palette.chosen) }
             for d in [-10.0, 0, 10] { line(CGPoint(x: 0, y: y(d)), CGPoint(x: s.width, y: y(d)), d == 0 ? Palette.line : Palette.chosen); word(d > 0 ? "+10" : "\(Int(d))", CGPoint(x: 5 * u, y: y(d) - 2 * u), Palette.soft, .bottomLeading) }
-            for (f, w) in [(100.0, "100"), (1000, "1k"), (10000, "10k")] { word(w, CGPoint(x: x(f) + 4 * u, y: s.height - 3 * u), Palette.soft, .bottomLeading) }
+            for (f, w) in [(100.0, "100"), (1000, "1k"), (10000, "10k")] { word(w, CGPoint(x: x(f) + 4 * u, y: 3 * u), Palette.soft, .topLeading) }
             let steps = 160, points = (0...steps).map { i -> CGPoint in let f = 20 * pow(1000, Double(i) / Double(steps)); return CGPoint(x: x(f), y: y(max(-20, min(20, settings.response(at: f))))) }
             c.fill(Path { $0.addLines(points + [CGPoint(x: s.width, y: y(0)), CGPoint(x: 0, y: y(0))]) }, with: .color(Palette.accent.opacity(0.16)))
             c.stroke(Path { $0.addLines(points) }, with: .color(Palette.accent), lineWidth: 2.5 * u)

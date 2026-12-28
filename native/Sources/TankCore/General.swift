@@ -26,7 +26,7 @@ public struct GeneralSettings: Equatable, Sendable {
         func two(_ i: Int) -> Int { Int(b[i]) | Int(b[i + 1]) << 8 }
         isEQOn = b[0x3C] != 0
         bands = (0..<4).map { Band(frequency: two(0x30 + $0 * 2), gain: Int(Int8(bitPattern: b[0x2C + $0])), q: Double(b[0x28 + $0]) / 10) }
-        lowCut = two(0x38) <= 19 ? nil : two(0x38); highCut = two(0x3A) >= 20001 ? nil : two(0x3A)
+        lowCut = two(0x38) <= 19 ? nil : two(0x38); highCut = two(0x3A) >= 20001 || two(0x3A) == 0 ? nil : two(0x3A)
         usb = Int(b[5]); usbLevel = Int(b[0xD4]); right = Int(b[0xDD]); tails = Int(b[4]); isTunerMuted = b[3] != 0; colour = Array(b[0xD7...0xD9])
     }
 

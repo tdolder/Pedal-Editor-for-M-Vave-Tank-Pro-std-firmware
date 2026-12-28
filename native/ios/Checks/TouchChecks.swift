@@ -100,7 +100,7 @@ import XCTest
         bar("stage"); shot("stage"); XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 1.5); shot("stage-lying")
         app.buttons["Sluit"].tap(); Thread.sleep(forTimeInterval: 1.5); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1); shot("after-stage")
         bar("more"); shot("more")
-        for page in ["Bediening", "Captures en IR's", "MIDI", "Beheer"] {
+        for page in ["Bediening", "Captures en IR's", "MIDI", "Algemeen", "Beheer"] {
             any("label BEGINSWITH \"\(page)\" AND elementType == 9").tap(); Thread.sleep(forTimeInterval: 0.6); shot("more-\(page.prefix(6))")
             if page == "Bediening" {
                 app.swipeUp(); Thread.sleep(forTimeInterval: 0.8); shot("more-Bedien-2")
