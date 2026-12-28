@@ -1,6 +1,6 @@
-"""Takes the model list, drawings, texts and fonts over from the browser editor. Needs Python with fonttools and brotli.
+"""Takes the model list, drawings, texts and fonts over from the current editor.
 
-python3 native/tools/generate.py editor
+python3 tools/generate.py <folder "editor" of the current editor>
 """
 import json, sys
 from pathlib import Path
@@ -12,7 +12,7 @@ get = lambda name: json.loads(next(l for l in lines if l.startswith(f'const {nam
 models = get('C'); models['FX2'] = models['FX1']
 drawings = {'defs': units.DEFS, 'units': [{'width': w, 'svg': s} for w, s in units.U.values()], 'plates': units.PLATES}
 extra = json.loads((H / 'tools' / 'texts.json').read_text(encoding='utf-8'))
-texts = {n: {**json.loads((E / 'lang' / f'{n}.json').read_text(encoding='utf-8')), **extra.get(n, {})} for n in sorted(p.stem for p in (E / 'lang').glob('*.json'))}
+texts = {n: {**json.loads((E / 'lang' / f'{n}.json').read_text(encoding='utf-8')), **extra[n]} for n in extra}
 def swift(name, value):
     s = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
     assert '"##' not in s

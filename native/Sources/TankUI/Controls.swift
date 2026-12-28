@@ -83,20 +83,30 @@ struct TurnDial: View {
     @State private var last = 0
     @GestureState private var active = false
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
 
     private func fraction(_ v: Int) -> Double { high == low ? 0 : min(1, max(0, Double(v - low) / Double(high - low))) }
 
     var body: some View {
         Dial(fraction: fraction(value), zero: low < 0 && high > 0 ? fraction(0) : nil, size: size).contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 1).updating($active) { _, s, _ in s = true }.onChanged { g in
+            // On a touch screen from the first touch, so that a page around it does not scroll instead
+            .gesture(DragGesture(minimumDistance: device.isTouch ? 0 : 1).updating($active) { _, s, _ in s = true }.onChanged { g in
+                if device.isTouch, from == nil, hypot(g.translation.width, g.translation.height) < 4 { return }
                 let start = from ?? value
                 if from == nil { from = start; last = start; hold(true) }
-                let n = min(high, max(low, start + Int((Double(g.translation.width - g.translation.height) * Double(high - low) / Double(160 * u)).rounded())))
+                let n = min(high, max(low, start + Int((Double(g.translation.width - g.translation.height) * Double(high - low) / Double(device.isTouch ? 200 : 160 * u)).rounded())))
                 if n != last { let first = last == start && !moved; moved = true; last = n; set(n, !first) }
             })
             // Also when the drag is broken off by something else
             .onChange(of: active) { on in if !on { from = nil; moved = false; hold(false) } }
             .onDisappear { if from != nil { hold(false) } }
+            // A finger hides the value under the dial
+            .overlay(alignment: .top) {
+                if device.isTouch, from != nil {
+                    VStack(spacing: 0) { Text(shown).font(Fonts.plate(26)); Text(label).font(Fonts.text(12, .medium)) }.lineLimit(1).foregroundColor(Palette.dark).padding(.horizontal, 14).padding(.vertical, 6).frame(minWidth: 76)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.cream)).shadow(color: .black.opacity(0.6), radius: 10, y: 6).fixedSize().alignmentGuide(.top) { $0[.bottom] + 22 }.allowsHitTesting(false)
+                }
+            }
             .simultaneousGesture(TapGesture(count: 2).onEnded { if let normal { set(normal, false) } })
             .accessibilityElement().accessibilityLabel(label).accessibilityValue(shown)
             .accessibilityAdjustableAction { d in set(min(high, max(low, value + (d == .increment ? 1 : -1))), false) }
@@ -114,8 +124,9 @@ struct NumberField: View {
     @State private var text = ""
     @State private var focused = false
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     var body: some View {
-        Field(text: $text, label: label, face: .mono, size: 14 * u, isCentered: isCentered, onFocus: { on in focused = on; if !on { commit() } }, onReturn: commit).frame(width: 40 * u)
+        Field(text: $text, label: label, face: .mono, size: 14 * u, isNumber: true, isCentered: isCentered, onFocus: { on in focused = on; if !on { commit() } }, onReturn: { commit(); if device.isTouch { Field.leave() } }).frame(width: 40 * u)
             .onAppear { text = "\(value)" }
             .onChange(of: value) { v in if !focused { text = "\(v)" } }
     }
@@ -126,9 +137,11 @@ struct NumberField: View {
 struct SearchField: View {
     @Binding var text: String
     let prompt: String, label: String
+    var onFocus: (Bool) -> Void = { _ in }
     @Environment(\.unit) private var u
+    @Environment(\.device) private var device
     var body: some View {
-        Field(text: $text, prompt: prompt, label: label, size: 13 * u, height: 30 * u).padding(.horizontal, 9 * u)
+        Field(text: $text, prompt: prompt, label: label, size: (device == .phone ? 16 : 13) * u, height: device.field * u, onFocus: onFocus, onReturn: device.isTouch ? Field.leave : {}).padding(.horizontal, 9 * u)
             .background(RoundedRectangle(cornerRadius: 6 * u).fill(Palette.back)).overlay(RoundedRectangle(cornerRadius: 6 * u).strokeBorder(Palette.field))
     }
 }

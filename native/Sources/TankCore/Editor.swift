@@ -186,6 +186,11 @@ public func describe(_ error: Error) -> Message {
         guard b != other, let from = now.order.firstIndex(of: b), let to = now.order.firstIndex(of: other) else { return }
         var o = now.order; o.remove(at: from); o.insert(b, at: to); change([(At.order, o.map { UInt8($0.rawValue) })])
     }
+    /// Puts a pedal between two others: `slot` counts the visible pedals before the new place.
+    public func move(_ b: Block, toSlot slot: Int) {
+        let l = visible; guard let i = l.firstIndex(of: b), (0...l.count).contains(slot) else { return }
+        move(b, to: l[slot > i ? slot - 1 : slot])
+    }
     /// To the other side of the next visible pedal; -1 is towards the input.
     public func move(_ b: Block, by step: Int) {
         let l = visible; guard let i = l.firstIndex(of: b), l.indices.contains(i + step) else { return }

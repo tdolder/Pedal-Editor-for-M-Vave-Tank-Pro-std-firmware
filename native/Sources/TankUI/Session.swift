@@ -83,6 +83,8 @@ public struct Surroundings {
     @Published var picking: Picking? { didSet { if let picking { pickedFor = picking } } }
 
     let tuner = TunerModel()
+    /// The pedal that is being dragged over the board.
+    public let hand = Hand()
     public let remote: Remote
     private var ear: (name: String, listener: AnyObject)?, port: Int32?, pickedFor = Picking.preset, sureToLink = false
     private let around: Surroundings
@@ -274,6 +276,9 @@ public struct Surroundings {
             else { choices = ports; message = { $0("link.which") } }
         } catch { fail(error) }
     }
+
+    /// Nothing was chosen.
+    func dropChoices() { choices = [] }
 
     func connect(to port: Surroundings.Port) {
         guard connecting == nil else { return }

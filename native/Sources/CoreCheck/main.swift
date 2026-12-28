@@ -96,6 +96,15 @@ await section("another device is left alone") {
     do { _ = try await link.firmware(); check(false, "other device") } catch { check(error as? PedalError == .otherDevice("TANK-Gv2_099"), "\(error)") }
     check(other.asked.count == 1, "one question")
 }
+await section("a pedal lands where the line is") {
+    for i in 0..<5 { for slot in 0...5 {
+        let e = Editor(saved: SampleData.presets(en)); e.toggle(.reverb); e.toggle(.reverb); let was = e.visible; guard was.count >= 2, i < was.count, slot <= was.count else { continue }
+        var want = was; let b = want.remove(at: i); want.insert(b, at: slot > i ? slot - 1 : slot)
+        let order = e.now.order; e.move(b, toSlot: slot)
+        check(e.visible == want, "\(i) to \(slot): \(e.visible) and not \(want)"); check(e.now.order.count == 10 && Set(e.now.order).count == 10, "all ten blocks stay")
+        if want == was { check(e.now.order == order, "\(i) to \(slot) should change nothing") }
+    } }
+}
 await section("the board has the same layout") {
     let widths = Dictionary(uniqueKeysWithValues: Block.allCases.map { ($0, UnitDrawing.of($0).width) })
     for (n, b) in x.boards.enumerated() {
@@ -103,7 +112,25 @@ await section("the board has the same layout") {
         check(abs(l.scale - b.scale) < 0.012 && abs(l.width - b.width) < 12 && l.height == b.height, "board \(n): \(l.scale) \(l.width) \(l.height) and \(b.scale) \(b.width) \(b.height)")
         check(zip(l.items, b.items).allSatisfy { abs($0.x - $1[0]) < 8 && $0.y == $1[1] } && l.items.count == b.items.count, "board \(n) places: \(l.items.map { Int($0.x) }) and \(b.items.map { Int($0[0]) })")
         check(l.cables.count == b.blocks.count + 1, "cables")
+        // Every place where a pedal can land, and the pedal itself: its own two sides leave it where it is
+        for (i, it) in l.items.enumerated() {
+            let y = it.y + 70, left = l.slot(x: it.x + 1, y: y), right = l.slot(x: it.x + it.width - 1, y: y)
+            check(left?.index == i && right?.index == i + 1, "board \(n), sides of \(i): \(String(describing: left)) \(String(describing: right))")
+            check(left!.x < it.x && right!.x > it.x + it.width && left!.y == it.y && right!.y == it.y, "board \(n), lines beside \(i)")
+        }
+        check(l.slot(x: 0, y: 0)?.index == 0 && l.slot(x: l.width, y: l.height)?.index == l.items.count && l.slot(x: 50, y: l.height + 90) == nil && l.slot(x: -90, y: 50) == nil, "board \(n), ends and outside")
     }
+    // The board of the phone, with every number of pedals, in several orders and widths
+    for room in [320.0, 381, 428] { for count in 1...10 { for shift in 0..<10 {
+        let blocks = (0..<count).map { Block(rawValue: ($0 * 3 + shift) % 10)! }, l = BoardLayout(compact: blocks, drawings: widths, room: room), name = "phone \(Int(room)), \(count) from \(shift)"
+        check(l.rows == (count > 5 ? 2 : 1) && l.items.map(\.block) == blocks && l.cables.count == count + 1 && abs(l.width * l.scale - room) < 0.01 && l.scale > 0.24 && l.scale <= 0.46, "\(name): \(l.rows) rows, scale \(l.scale)")
+        for (i, it) in l.items.enumerated() {
+            let left = l.slot(x: it.x + 1, y: it.y + 70), right = l.slot(x: it.x + it.width - 1, y: it.y + 70), next = l.items.dropFirst(i + 1).first
+            check(left?.index == i && right?.index == i + 1 && left!.x < it.x && right!.x > it.x + it.width, "\(name), sides of \(i)")
+            check(it.x >= 39.9 && it.x + it.width <= l.width - 39.9 && (next == nil || next!.y > it.y || next!.x - it.x - it.width >= 21.9), "\(name), place of \(i)")
+        }
+        check(l.items[0].x >= 83.9 && l.items[count - 1].x + l.items[count - 1].width <= l.width - 83.9, "\(name), room for the plates")
+    } } }
 }
 await section("every drawing can be read") {
     func walk(_ n: SVGNode) { if let d = n.attributes["d"] { check(!(SVG.path(d) ?? []).isEmpty, "path \(d.prefix(60))") }; n.children.forEach(walk) }

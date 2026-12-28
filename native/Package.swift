@@ -16,4 +16,6 @@ targets += [
     .executableTarget(name: "PedalEditorNative", dependencies: ["TankCore", "TankMIDI", "TankUI"]),
 ]
 #endif
-let package = Package(name: "PedalEditorNative", platforms: [.macOS(.v13), .iOS(.v16)], targets: targets)
+// For the iPhone and iPad app in the folder ios
+let products: [Product] = targets.contains { $0.name == "TankUI" } ? [.library(name: "PedalEditorKit", targets: ["TankCore", "TankMIDI", "TankUI"]), .library(name: "PedalEditorTestKit", targets: ["TankSim"])] : []
+let package = Package(name: "PedalEditorNative", platforms: [.macOS(.v13), .iOS(.v16)], products: products, targets: targets)

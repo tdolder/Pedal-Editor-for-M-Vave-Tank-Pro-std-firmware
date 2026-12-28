@@ -29,8 +29,8 @@ Both are used under the MIT License:
 
 ## Fonts (SIL Open Font License 1.1)
 
-- Geist and Geist Mono, by Vercel in collaboration with basement.studio: [license](Fonts/OFL-Geist.txt), [source](https://github.com/vercel/geist-font)
-- Londrina Solid, also used as drawn lettering, by The Londrina Solid Authors: [license](Fonts/OFL-Londrina.txt), [source](https://github.com/marcelommp/Londrina-Typeface)
+- Geist and Geist Mono, by Vercel in collaboration with basement.studio: [license](editor/fonts/OFL-Geist.txt), [source](https://github.com/vercel/geist-font)
+- Londrina Solid, also used as drawn lettering, by The Londrina Solid Authors: [license](editor/fonts/OFL-Londrina.txt), [source](https://github.com/marcelommp/Londrina-Typeface)
 
 ## Names
 
