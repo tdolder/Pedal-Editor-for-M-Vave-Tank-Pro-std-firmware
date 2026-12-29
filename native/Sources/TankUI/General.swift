@@ -91,7 +91,7 @@ struct GeneralPage: View {
                 VStack(alignment: .leading, spacing: 2 * u) { ForEach(Array(zip(["gen.red", "gen.green", "gen.blue"], g.colour)), id: \.0) { k, v in Text("\(t(k)) \(v)").font(Fonts.mono(12 * u)).foregroundColor(Palette.soft).lineLimit(1) } }
             }
             .accessibilityElement(children: .combine)
-            Quiet(t("gen.theme", g.theme))
+            Quiet(t("gen.theme", GeneralSettings.themes.indices.contains(g.theme) ? GeneralSettings.themes[g.theme] : "\(g.theme)"))
         }
     }
     private func mute(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.mute")); state(g.isTunerMuted, t); Quiet(t("gen.muteHelp")) } }

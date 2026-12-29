@@ -24,8 +24,9 @@ public struct GeneralSettings: Equatable, Sendable {
     public let inputGain: Int
     /// One tempo for every preset, and that tempo; nil when the pedal does not keep it.
     public let isSynced: Bool, tempo: Int?
-    /// The number of the colours on the pedal's screen.
+    /// The colours of the pedal's screen, by number and as the pedal calls them.
     public let theme: Int
+    public static let themes = ["PURPLE", "ORANGE", "RED", "BLUE", "PINK", "GOLDEN", "CYAN"]
 
     /// Nil when the settings are not there, as in the sample data.
     public init?(_ b: [UInt8]) {
