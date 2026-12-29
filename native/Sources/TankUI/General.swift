@@ -42,7 +42,7 @@ struct GeneralPage: View {
             HStack { Heading(t("gen.eq")); Spacer(); state(g.isEQOn, t) }
             Quiet(t("gen.eqHelp") + (g.isEQOn ? "" : " " + t("gen.eqOff")))
             VStack(spacing: 12 * u) {
-                Curve(settings: g, chosen: band).frame(minHeight: 120 * u, maxHeight: device == .phone ? 170 * u : .infinity)
+                Curve(settings: g, chosen: band).frame(minHeight: (device == .phone ? 120 : 76) * u, maxHeight: device == .phone ? 170 * u : .infinity)
                 HStack(spacing: 6 * u) {
                     ForEach(0..<4, id: \.self) { n in Button { band = n } label: { Text(t("gen.band", n + 1)).frame(maxWidth: .infinity) }.buttonStyle(Part(isChosen: n == band)).accessibilityAddTraits(n == band ? .isSelected : []) }
                 }
@@ -85,7 +85,7 @@ struct GeneralPage: View {
     private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.right")); choice((0...2).map { t("gen.right\($0)") }, g.right, t, GeneralSettings.rights) } }
     private func tails(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.tails")); choice((0...2).map { t("gen.tails\($0)") }, g.tails, t); if (0...2).contains(g.tails) { Quiet(t("gen.tailsHelp\(g.tails)")) } } }
     private func tempo(_ g: GeneralSettings, _ t: Texts) -> some View {
-        Card { Heading(t("gen.tempo")); state(g.isSynced, t); if let n = g.tempo { Text("\(n) BPM").font(Fonts.mono(14 * u)) }; Quiet(t(g.isSynced ? "gen.tempoOn" : "gen.tempoOff")) }
+        Card { Heading(t("gen.tempo")); HStack(spacing: 14 * u) { state(g.isSynced, t); if let n = g.tempo { Text("\(n) BPM").font(Fonts.mono(14 * u)) } }; Quiet(t(g.isSynced ? "gen.tempoOn" : "gen.tempoOff")) }
     }
     private func input(_ g: GeneralSettings, _ t: Texts) -> some View {
         Card { HStack(alignment: .top, spacing: 10 * u) { VStack(alignment: .leading, spacing: 8 * u) { Heading(t("gen.input")); Quiet(t("gen.inputHelp")) }.frame(maxWidth: .infinity, alignment: .leading); dial(t("gen.level"), decibel(g.inputGain), Double(g.inputGain + 15) / 30).fixedSize() } }
