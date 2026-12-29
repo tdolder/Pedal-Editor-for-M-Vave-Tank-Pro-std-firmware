@@ -29,10 +29,11 @@ struct GeneralPage: View {
     }
 
     private func equalizer(_ g: GeneralSettings, _ t: Texts) -> some View {
-        let b = g.bands[band]
+        // The EQ screen of the pedal has no cuts, so they only show when one is set.
+        let b = g.bands[band], hasCuts = g.lowCut != nil || g.highCut != nil
         return Card {
-            HStack { Heading(t("gen.eq")); Spacer(); state(g.isEQOn, t) }
-            Quiet(t("gen.eqHelp"))
+            Heading(t("gen.eq"))
+            Quiet(t("gen.eqHelp") + (g.isEQOn ? "" : " " + t("gen.eqOff")))
             VStack(spacing: 12 * u) {
                 Curve(settings: g, chosen: band).frame(minHeight: 120 * u, maxHeight: device == .phone ? 170 * u : .infinity)
                 HStack(spacing: 6 * u) {
@@ -42,11 +43,10 @@ struct GeneralPage: View {
                     dial(t("gen.freq"), hertz(b.frequency, t), place(b.frequency, 20, 20000))
                     dial(t("gen.gain"), decibel(b.gain), Double(b.gain + 20) / 40)
                     dial("Q", String(format: "%.1f", b.q).replacingOccurrences(of: ".", with: t("decimal")), place(Int(b.q * 10), 1, 100))
-                    if device != .phone { cuts(g, t) }
+                    if device != .phone, hasCuts { cuts(g, t) }
                 }
-                if device == .phone { HStack(alignment: .top, spacing: 0) { cuts(g, t) } }
+                if device == .phone, hasCuts { HStack(alignment: .top, spacing: 0) { cuts(g, t) } }
             }
-            .opacity(g.isEQOn ? 1 : 0.5)
         }
     }
     @ViewBuilder private func cuts(_ g: GeneralSettings, _ t: Texts) -> some View {

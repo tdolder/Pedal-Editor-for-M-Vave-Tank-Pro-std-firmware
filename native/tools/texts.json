@@ -98,7 +98,8 @@
     "gen.tempoOff": "Every preset uses its own tempo.",
     "gen.input": "Input (IN LEVEL)",
     "gen.inputHelp": "How loud your guitar goes into the pedal.",
-    "gen.theme": "Colours of the pedal's screen (THEME): number {0}."
+    "gen.theme": "Colours of the pedal's screen (THEME): number {0}.",
+    "gen.eqOff": "In its memory, the pedal has this EQ marked as off."
   },
   "nl": {
     "trial.text": "Na het verbinden worden alle presets gelezen. Aanpassingen hoor je meteen, maar ze worden pas bewaard als je op Opslaan klikt. Vóór de eerste keer opslaan komt er een back-up bij je downloads. Een back-up terugzetten en een eigen capture of IR laden vervangen iets op het pedaal; wat er stond wordt eerst bewaard.",
@@ -199,6 +200,7 @@
     "gen.tempoOff": "Elke preset gebruikt zijn eigen tempo.",
     "gen.input": "Ingang (IN LEVEL)",
     "gen.inputHelp": "Hoe hard je gitaar het pedaal in gaat.",
-    "gen.theme": "Kleuren van het pedaalscherm (THEME): nummer {0}."
+    "gen.theme": "Kleuren van het pedaalscherm (THEME): nummer {0}.",
+    "gen.eqOff": "In het geheugen van het pedaal staat deze EQ als uit gemarkeerd."
   }
 }
