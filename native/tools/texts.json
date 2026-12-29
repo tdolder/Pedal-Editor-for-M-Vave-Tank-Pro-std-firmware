@@ -78,7 +78,7 @@
     "gen.level": "Level",
     "gen.right": "Right output (RCH)",
     "gen.right0": "Normal",
-    "gen.right1": "No cab",
+    "gen.right1": "Dry",
     "gen.tails": "Echo and reverb tails",
     "gen.tails0": "Off",
     "gen.tails1": "Auto",
@@ -98,8 +98,9 @@
     "gen.tempoOff": "Every preset uses its own tempo.",
     "gen.input": "Input (IN LEVEL)",
     "gen.inputHelp": "How loud your guitar goes into the pedal.",
-    "gen.theme": "Colours of the pedal's screen (THEME): number {0}.",
-    "gen.eqOff": "In its memory, the pedal has this EQ marked as off."
+    "gen.theme": "This is the light of the active preset. The other lights and the pedal's screen follow THEME: number {0}.",
+    "gen.eqOff": "In its memory, the pedal has this EQ marked as off.",
+    "gen.right2": "No cab"
   },
   "nl": {
     "trial.text": "Na het verbinden worden alle presets gelezen. Aanpassingen hoor je meteen, maar ze worden pas bewaard als je op Opslaan klikt. Vóór de eerste keer opslaan komt er een back-up bij je downloads. Een back-up terugzetten en een eigen capture of IR laden vervangen iets op het pedaal; wat er stond wordt eerst bewaard.",
@@ -180,7 +181,7 @@
     "gen.level": "Niveau",
     "gen.right": "Rechter uitgang (RCH)",
     "gen.right0": "Normaal",
-    "gen.right1": "Zonder cab",
+    "gen.right1": "Dry",
     "gen.tails": "Uitloop echo en galm",
     "gen.tails0": "Uit",
     "gen.tails1": "Auto",
@@ -200,7 +201,8 @@
     "gen.tempoOff": "Elke preset gebruikt zijn eigen tempo.",
     "gen.input": "Ingang (IN LEVEL)",
     "gen.inputHelp": "Hoe hard je gitaar het pedaal in gaat.",
-    "gen.theme": "Kleuren van het pedaalscherm (THEME): nummer {0}.",
-    "gen.eqOff": "In het geheugen van het pedaal staat deze EQ als uit gemarkeerd."
+    "gen.theme": "Dit is het lampje van de actieve preset. De andere lampjes en het pedaalscherm volgen THEME: nummer {0}.",
+    "gen.eqOff": "In het geheugen van het pedaal staat deze EQ als uit gemarkeerd.",
+    "gen.right2": "Zonder cab"
   }
 }

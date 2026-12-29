@@ -81,6 +81,7 @@ await section("general settings are read from the right places") {
     let g = GeneralSettings(b)!; check(g.bands.map(\.frequency) == [100, 750, 1600, 4000] && g.bands.allSatisfy { $0.q == 0.7 && $0.gain == 0 } && !g.isEQOn && g.lowCut == nil && g.highCut == nil, "\(g)")
     check(g.usb == 0 && g.usbLevel == 50 && g.right == 0 && g.tails == 2 && !g.isTunerMuted && g.colour == [0x12, 0xFF, 0] && g.inputGain == 0 && !g.isSynced && g.tempo == 80, "\(g)"); for f in [20.0, 750, 20000] { check(abs(g.response(at: f)) < 1e-9, "flat at \(f)") }
     b[0x2D] = 0xFA; b[0x38] = 80; let h = GeneralSettings(b)!; check(h.bands[1].gain == -6 && h.lowCut == 80 && abs(h.response(at: 750) + 6) < 0.05 && abs(h.response(at: 80) + 3) < 0.3, "\(h.response(at: 750)) \(h.response(at: 80))")
+    check([0, 1, 5, 2].map { v in b[0xDD] = v; return GeneralSettings(b)!.right } == [0, 1, 2, 102], "right output")
     let d = SimulatedPedal(x.pedal), link = PedalLink(d); await link.open(); let e = Editor(saved: try await link.presets(), general: try await link.general(), firmware: try await link.firmware(), link: link); d.set()
     d.turnGeneral(5, 3); try await e.pollGeneral(); check(e.generalSettings?.usb == 3 && d.asked.allSatisfy { $0.command == 0x23 }, "follows and never writes"); e.stop(); await link.close()
 }

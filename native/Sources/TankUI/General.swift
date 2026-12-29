@@ -74,7 +74,7 @@ struct GeneralPage: View {
             }
         }
     }
-    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.right")); choice([t("gen.right0"), t("gen.right1")], g.right, t) } }
+    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.right")); choice((0...2).map { t("gen.right\($0)") }, g.right, t) } }
     private func tails(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.tails")); choice((0...2).map { t("gen.tails\($0)") }, g.tails, t); if (0...2).contains(g.tails) { Quiet(t("gen.tailsHelp\(g.tails)")) } } }
     private func tempo(_ g: GeneralSettings, _ t: Texts) -> some View {
         Card { Heading(t("gen.tempo")); state(g.isSynced, t); if let n = g.tempo { Text("\(n) BPM").font(Fonts.mono(14 * u)) }; Quiet(t(g.isSynced ? "gen.tempoOn" : "gen.tempoOff")) }
