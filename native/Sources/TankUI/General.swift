@@ -74,7 +74,7 @@ struct GeneralPage: View {
             }
         }
     }
-    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.right")); choice((0...2).map { t("gen.right\($0)") }, g.right, t) } }
+    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.right")); choice((0...2).map { t("gen.right\($0)") }, g.right, t, GeneralSettings.rights) } }
     private func tails(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.tails")); choice((0...2).map { t("gen.tails\($0)") }, g.tails, t); if (0...2).contains(g.tails) { Quiet(t("gen.tailsHelp\(g.tails)")) } } }
     private func tempo(_ g: GeneralSettings, _ t: Texts) -> some View {
         Card { Heading(t("gen.tempo")); state(g.isSynced, t); if let n = g.tempo { Text("\(n) BPM").font(Fonts.mono(14 * u)) }; Quiet(t(g.isSynced ? "gen.tempoOn" : "gen.tempoOff")) }
@@ -100,11 +100,11 @@ struct GeneralPage: View {
         HStack(spacing: 8 * u) { Circle().fill(on ? Palette.lamp : Palette.lampOff).frame(width: 9 * u, height: 9 * u); Text(t(on ? "on" : "off")).font(Fonts.text(14 * u, .medium)) }
     }
     /// What the pedal is set to, among what it can be set to. A value this app does not know is shown as a number.
-    private func choice(_ names: [String], _ chosen: Int, _ t: Texts) -> some View {
-        let all = names.indices.contains(chosen) ? names : names + [t("unknown.n", chosen)]
+    private func choice(_ names: [String], _ value: Int, _ t: Texts, _ values: [Int]? = nil) -> some View {
+        let chosen = (values ?? Array(names.indices)).firstIndex(of: value), all = chosen != nil ? names : names + [t("unknown.n", value)]
         return Flow(gap: 6 * u) {
             ForEach(Array(all.enumerated()), id: \.offset) { i, name in
-                let on = i == min(chosen, names.count)
+                let on = i == chosen ?? names.count
                 Text(name).font(Fonts.text(13 * u, .medium)).lineLimit(1).fixedSize().padding(.horizontal, 10 * u).frame(height: 28 * u).foregroundColor(on ? Palette.back : Palette.soft)
                     .background(RoundedRectangle(cornerRadius: 7 * u).fill(on ? Palette.ink : Palette.panel)).accessibilityAddTraits(on ? .isSelected : [])
             }

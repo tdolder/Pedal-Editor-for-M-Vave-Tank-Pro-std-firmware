@@ -13,8 +13,9 @@ public struct GeneralSettings: Equatable, Sendable {
     public let lowCut: Int?, highCut: Int?
     /// 0 normal, 1 without the backing, 2 re-amp, 3 dry.
     public let usb: Int, usbLevel: Int
-    /// 0 normal, 1 dry, 2 without the cabinet; anything else is not known.
+    /// One of `rights`: normal, dry, without the cabinet.
     public let right: Int
+    public static let rights = [0, 1, 5]
     /// Echo and reverb after going to another preset: 0 stop, 1 the pedal decides, 2 ring out.
     public let tails: Int
     public let isTunerMuted: Bool
@@ -33,7 +34,7 @@ public struct GeneralSettings: Equatable, Sendable {
         isEQOn = b[0x3C] != 0
         bands = (0..<4).map { Band(frequency: two(0x30 + $0 * 2), gain: Int(Int8(bitPattern: b[0x2C + $0])), q: Double(b[0x28 + $0]) / 10) }
         lowCut = two(0x38) <= 19 ? nil : two(0x38); highCut = two(0x3A) >= 20001 || two(0x3A) == 0 ? nil : two(0x3A)
-        usb = Int(b[5]); usbLevel = Int(b[0xD4]); right = [0: 0, 1: 1, 5: 2][b[0xDD]] ?? Int(b[0xDD]) + 100; tails = Int(b[4]); isTunerMuted = b[3] != 0; colour = Array(b[0xD7...0xD9])
+        usb = Int(b[5]); usbLevel = Int(b[0xD4]); right = Int(b[0xDD]); tails = Int(b[4]); isTunerMuted = b[3] != 0; colour = Array(b[0xD7...0xD9])
         let kept = b[0xE0] & 0xF0 == 0xB0; isSynced = kept && b[0xE0] & 1 == 1; tempo = kept ? Int(b[0xE1]) : nil; inputGain = min(30, Int(b[0xD6])) - 15; theme = Int(b[0x20])
     }
 
