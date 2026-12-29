@@ -13,7 +13,7 @@ public struct RootView: View {
                 let isTall = Device.here != .mac && g.size.height > g.size.width, u = isTall ? min(g.size.width / 1032, g.size.height / 1100) : max(0.6, min(g.size.width / 1400, g.size.height / 760))
                 VStack(spacing: 0) {
                     TopBar(session: session).padding([.horizontal, .top], 12 * u)
-                    if let e = session.editor { WorkView(session: session, editor: e) } else { StartView(session: session, version: version) }
+                    if let e = session.editor { WorkView(session: session, editor: e) } else { StartView(session: session) }
                     footer(u)
                 }
                 .environment(\.unit, u).environment(\.isTall, isTall).font(Fonts.text(13 * u)).foregroundColor(Palette.ink)
@@ -37,7 +37,7 @@ public struct RootView: View {
                     Text(session.texts("mem", used(a), used(c))).help(session.texts("mem.hint"))
                 }
                 if let f = session.editor?.firmware, !f.isEmpty { Text(session.texts("fw", f)) }
-                Text("Pedal Editor by Mr.Tee \(version)")
+                if session.editor == nil { Text("\(session.texts("version")) \(version)").font(Fonts.mono(14 * u)).foregroundColor(Palette.ink) } else { Text("Pedal Editor by Mr.Tee \(version)") }
             }
             .font(Fonts.mono(11.5 * u)).foregroundColor(Palette.soft).lineLimit(1).fixedSize()
         }
@@ -114,7 +114,8 @@ struct Languages: View {
 
 struct StartView: View {
     @ObservedObject var session: Session
-    let version: String
+    /// Only for a phone; other screens have a line at the bottom that shows it.
+    var version = ""
     @Environment(\.unit) private var u
     @Environment(\.device) private var device
     var body: some View {
@@ -122,16 +123,14 @@ struct StartView: View {
             VStack(spacing: 12) {
                 HStack { Spacer(); Languages(session: session) }
                 ScrollView { content }
+                HStack { Spacer(); Text("\(session.texts("version")) \(version)").font(Fonts.mono(13 * u)).foregroundColor(Palette.soft).accessibilityIdentifier("version") }
             }
         } else { content.padding(32 * u).frame(width: 800 * u, alignment: .leading).panel().frame(maxWidth: .infinity, maxHeight: .infinity) }
     }
     private var content: some View {
         let t = session.texts, small = device == .phone
         return VStack(alignment: .leading, spacing: 20 * u) {
-            VStack(alignment: .leading, spacing: 8 * u) {
-                Plate { HStack(alignment: .firstTextBaseline, spacing: 9 * u) { Text(verbatim: "Pedal Editor").font(Fonts.plate(38 * u)); Text(verbatim: "by Mr.Tee").font(Fonts.plate(23 * u)).foregroundColor(Color(hex: 0xA5371F)) }.padding(5 * u) }
-                Text("\(t("version")) \(version)").font(Fonts.mono(13 * u)).foregroundColor(Palette.soft).accessibilityIdentifier("version")
-            }
+            Plate { HStack(alignment: .firstTextBaseline, spacing: 9 * u) { Text(verbatim: "Pedal Editor").font(Fonts.plate(38 * u)); Text(verbatim: "by Mr.Tee").font(Fonts.plate(23 * u)).foregroundColor(Color(hex: 0xA5371F)) }.padding(5 * u) }
             HStack(spacing: (small ? 4 : 8) * u) { ForEach(Block.allCases) { UnitView(block: $0, isOn: true, height: (small ? 32 : 78) * u) } }
             Text(t("trial.title")).font(Fonts.text(26 * u, .semibold))
             Text(t("trial.text")).foregroundColor(Palette.soft).fixedSize(horizontal: false, vertical: true)
