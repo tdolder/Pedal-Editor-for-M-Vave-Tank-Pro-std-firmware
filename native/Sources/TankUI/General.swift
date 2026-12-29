@@ -32,7 +32,7 @@ struct GeneralPage: View {
         // The EQ screen of the pedal has no cuts, so they only show when one is set.
         let b = g.bands[band], hasCuts = g.lowCut != nil || g.highCut != nil
         return Card {
-            Heading(t("gen.eq"))
+            HStack { Heading(t("gen.eq")); Spacer(); state(g.isEQOn, t) }
             Quiet(t("gen.eqHelp") + (g.isEQOn ? "" : " " + t("gen.eqOff")))
             VStack(spacing: 12 * u) {
                 Curve(settings: g, chosen: band).frame(minHeight: 120 * u, maxHeight: device == .phone ? 170 * u : .infinity)
@@ -47,6 +47,7 @@ struct GeneralPage: View {
                 }
                 if device == .phone, hasCuts { HStack(alignment: .top, spacing: 0) { cuts(g, t) } }
             }
+            .opacity(g.isEQOn ? 1 : 0.5)
         }
     }
     @ViewBuilder private func cuts(_ g: GeneralSettings, _ t: Texts) -> some View {
