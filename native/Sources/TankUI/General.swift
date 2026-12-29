@@ -18,10 +18,10 @@ struct GeneralPage: View {
                     Quiet(t("gen.follows"))
                     if isTall {
                         equalizer(g, t).frame(minHeight: 320 * u, maxHeight: 560 * u)
-                        Group { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }.fixedSize(horizontal: false, vertical: true)
+                        Group { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }.fixedSize(horizontal: false, vertical: true)
                     } else { Across(spacing: 12) {
                         equalizer(g, t).frame(minWidth: device == .phone ? 0 : 480 * u)
-                        VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }
+                        VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }
                     } }
                 }
             } else { Text(t("gen.none")).fixedSize(horizontal: false, vertical: true) }
@@ -40,7 +40,7 @@ struct GeneralPage: View {
                 }
                 HStack(alignment: .top, spacing: 0) {
                     dial(t("gen.freq"), hertz(b.frequency, t), place(b.frequency, 20, 20000))
-                    dial(t("gen.gain"), (b.gain > 0 ? "+" : "") + "\(b.gain) dB", Double(b.gain + 15) / 30)
+                    dial(t("gen.gain"), decibel(b.gain), Double(b.gain + 20) / 40)
                     dial("Q", String(format: "%.1f", b.q).replacingOccurrences(of: ".", with: t("decimal")), place(Int(b.q * 10), 1, 100))
                     if device != .phone { cuts(g, t) }
                 }
@@ -76,6 +76,13 @@ struct GeneralPage: View {
     }
     private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.right")); choice([t("gen.right0"), t("gen.right1")], g.right, t) } }
     private func tails(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.tails")); choice((0...2).map { t("gen.tails\($0)") }, g.tails, t); if (0...2).contains(g.tails) { Quiet(t("gen.tailsHelp\(g.tails)")) } } }
+    private func tempo(_ g: GeneralSettings, _ t: Texts) -> some View {
+        Card { Heading(t("gen.tempo")); state(g.isSynced, t); if let n = g.tempo { Text("\(n) BPM").font(Fonts.mono(14 * u)) }; Quiet(t(g.isSynced ? "gen.tempoOn" : "gen.tempoOff")) }
+    }
+    private func input(_ g: GeneralSettings, _ t: Texts) -> some View {
+        Card { HStack(alignment: .top, spacing: 10 * u) { VStack(alignment: .leading, spacing: 8 * u) { Heading(t("gen.input")); Quiet(t("gen.inputHelp")) }.frame(maxWidth: .infinity, alignment: .leading); dial(t("gen.level"), decibel(g.inputGain), Double(g.inputGain + 15) / 30).fixedSize() } }
+    }
+    private func decibel(_ v: Int) -> String { (v > 0 ? "+" : "") + "\(v) dB" }
     private func lamps(_ g: GeneralSettings, _ t: Texts) -> some View {
         Card {
             Heading(t("gen.lamps"))
@@ -84,6 +91,7 @@ struct GeneralPage: View {
                 VStack(alignment: .leading, spacing: 2 * u) { ForEach(Array(zip(["gen.red", "gen.green", "gen.blue"], g.colour)), id: \.0) { k, v in Text("\(t(k)) \(v)").font(Fonts.mono(12 * u)).foregroundColor(Palette.soft).lineLimit(1) } }
             }
             .accessibilityElement(children: .combine)
+            Quiet(t("gen.theme", g.theme))
         }
     }
     private func mute(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.mute")); state(g.isTunerMuted, t); Quiet(t("gen.muteHelp")) } }
@@ -114,24 +122,24 @@ private struct Part: ButtonStyle {
     }
 }
 
-/// The line of the equalizer from 20 Hz to 20 kHz, 15 dB up and down, with its four points.
+/// The line of the equalizer from 20 Hz to 20 kHz, 20 dB up and down, with its four points.
 private struct Curve: View {
     let settings: GeneralSettings, chosen: Int
     @Environment(\.unit) private var u
     var body: some View {
         Canvas { c, s in
             func x(_ f: Double) -> CGFloat { CGFloat(log(f / 20) / log(1000)) * s.width }
-            func y(_ d: Double) -> CGFloat { s.height / 2 - CGFloat(d / 15) * s.height / 2 }
+            func y(_ d: Double) -> CGFloat { s.height / 2 - CGFloat(d / 20) * s.height / 2 }
             func line(_ a: CGPoint, _ b: CGPoint, _ k: Color) { c.stroke(Path { $0.move(to: a); $0.addLine(to: b) }, with: .color(k), lineWidth: 1) }
             func word(_ w: String, _ p: CGPoint, _ k: Color, _ anchor: UnitPoint) { c.draw(Text(w).font(Fonts.mono(11 * u)).foregroundColor(k), at: p, anchor: anchor) }
             for f in [50.0, 100, 200, 500, 1000, 2000, 5000, 10000] { line(CGPoint(x: x(f), y: 0), CGPoint(x: x(f), y: s.height), Palette.chosen) }
             for d in [-10.0, 0, 10] { line(CGPoint(x: 0, y: y(d)), CGPoint(x: s.width, y: y(d)), d == 0 ? Palette.line : Palette.chosen); word(d > 0 ? "+10" : "\(Int(d))", CGPoint(x: 5 * u, y: y(d) - 2 * u), Palette.soft, .bottomLeading) }
             for (f, w) in [(100.0, "100"), (1000, "1k"), (10000, "10k")] { word(w, CGPoint(x: x(f) + 4 * u, y: 3 * u), Palette.soft, .topLeading) }
-            let steps = 160, points = (0...steps).map { i -> CGPoint in let f = 20 * pow(1000, Double(i) / Double(steps)); return CGPoint(x: x(f), y: y(max(-20, min(20, settings.response(at: f))))) }
+            let steps = 160, points = (0...steps).map { i -> CGPoint in let f = 20 * pow(1000, Double(i) / Double(steps)); return CGPoint(x: x(f), y: y(max(-25, min(25, settings.response(at: f))))) }
             c.fill(Path { $0.addLines(points + [CGPoint(x: s.width, y: y(0)), CGPoint(x: 0, y: y(0))]) }, with: .color(Palette.accent.opacity(0.16)))
             c.stroke(Path { $0.addLines(points) }, with: .color(Palette.accent), lineWidth: 2.5 * u)
             for (i, b) in settings.bands.enumerated() where b.frequency >= 20 && b.frequency <= 20000 {
-                let p = CGPoint(x: x(Double(b.frequency)), y: y(Double(max(-15, min(15, b.gain))))), r = 10 * u, disc = Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
+                let p = CGPoint(x: x(Double(b.frequency)), y: y(Double(max(-20, min(20, b.gain))))), r = 10 * u, disc = Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
                 c.fill(disc, with: .color(i == chosen ? Palette.cream : Palette.chosen)); c.stroke(disc, with: .color(i == chosen ? Palette.back : Palette.soft), lineWidth: 1.5 * u)
                 word("\(i + 1)", p, i == chosen ? Palette.dark : Palette.ink, .center)
             }

@@ -19,15 +19,22 @@ public struct GeneralSettings: Equatable, Sendable {
     public let tails: Int
     public let isTunerMuted: Bool
     public let colour: [UInt8]
+    /// In dB, the "IN LEVEL" of the pedal.
+    public let inputGain: Int
+    /// One tempo for every preset, and that tempo; nil when the pedal does not keep it.
+    public let isSynced: Bool, tempo: Int?
+    /// The number of the colours on the pedal's screen.
+    public let theme: Int
 
     /// Nil when the settings are not there, as in the sample data.
     public init?(_ b: [UInt8]) {
-        guard b.count >= 0xDE else { return nil }
+        guard b.count >= 0xE2 else { return nil }
         func two(_ i: Int) -> Int { Int(b[i]) | Int(b[i + 1]) << 8 }
         isEQOn = b[0x3C] != 0
         bands = (0..<4).map { Band(frequency: two(0x30 + $0 * 2), gain: Int(Int8(bitPattern: b[0x2C + $0])), q: Double(b[0x28 + $0]) / 10) }
         lowCut = two(0x38) <= 19 ? nil : two(0x38); highCut = two(0x3A) >= 20001 || two(0x3A) == 0 ? nil : two(0x3A)
         usb = Int(b[5]); usbLevel = Int(b[0xD4]); right = Int(b[0xDD]); tails = Int(b[4]); isTunerMuted = b[3] != 0; colour = Array(b[0xD7...0xD9])
+        let kept = b[0xE0] & 0xF0 == 0xB0; isSynced = kept && b[0xE0] & 1 == 1; tempo = kept ? Int(b[0xE1]) : nil; inputGain = min(30, Int(b[0xD6])) - 15; theme = Int(b[0x20])
     }
 
     /// What the equalizer does at a frequency, in dB. The steepness of the two cuts is an estimate, for the drawing only.
