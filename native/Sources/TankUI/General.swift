@@ -19,12 +19,19 @@ struct GeneralPage: View {
                     if isTall {
                         equalizer(g, t).frame(minHeight: 320 * u, maxHeight: 560 * u)
                         Group { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }.fixedSize(horizontal: false, vertical: true)
-                    } else { Across(spacing: 12) {
-                        equalizer(g, t).frame(minWidth: device == .phone ? 0 : 480 * u)
-                        VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }
-                    } }
+                    } else if device == .phone { equalizer(g, t); usb(g, t); right(g, t); tails(g, t); tempo(g, t); input(g, t); lamps(g, t); mute(g, t) } else {
+                        // In a low window the page scrolls, rather than pushing the menu out of view.
+                        ViewThatFits(in: .vertical) { wide(g, t); ScrollView { wide(g, t) } }
+                    }
                 }
             } else { Text(t("gen.none")).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    private func wide(_ g: GeneralSettings, _ t: Texts) -> some View {
+        HStack(alignment: .top, spacing: 12 * u) {
+            VStack(spacing: 10 * u) { equalizer(g, t); Across(spacing: 10) { tempo(g, t); input(g, t) }.fixedSize(horizontal: false, vertical: true) }.frame(minWidth: 480 * u)
+            VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }
         }
     }
 
