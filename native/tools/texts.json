@@ -99,7 +99,7 @@
     "gen.input": "Input (IN LEVEL)",
     "gen.inputHelp": "How loud your guitar goes into the pedal.",
     "gen.theme": "This is the light of the active preset. The other lights and the pedal's screen follow THEME: {0}.",
-    "gen.eqOff": "In its memory, the pedal has this EQ marked as off.",
+    "gen.eqOff": "It is off in the pedal now, so you do not hear it.",
     "gen.right2": "No cab"
   },
   "nl": {
@@ -202,7 +202,7 @@
     "gen.input": "Ingang (IN LEVEL)",
     "gen.inputHelp": "Hoe hard je gitaar het pedaal in gaat.",
     "gen.theme": "Dit is het lampje van de actieve preset. De andere lampjes en het pedaalscherm volgen THEME: {0}.",
-    "gen.eqOff": "In het geheugen van het pedaal staat deze EQ als uit gemarkeerd.",
+    "gen.eqOff": "Hij staat nu uit in het pedaal, dus je hoort er niets van.",
     "gen.right2": "Zonder cab"
   }
 }
