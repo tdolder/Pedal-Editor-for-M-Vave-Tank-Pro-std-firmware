@@ -33,14 +33,14 @@ struct GeneralPage: View {
     private func wide(_ g: GeneralSettings, _ t: Texts) -> some View {
         HStack(alignment: .top, spacing: 12 * u) {
             VStack(spacing: 10 * u) { equalizer(g, t); Across(spacing: 10) { tempo(g, t); input(g, t) }.fixedSize(horizontal: false, vertical: true) }.frame(minWidth: 480 * u)
-            VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t); mute(g, t) }; Across(spacing: 10) { lamps(g, t); theme(g, t) } }
+            VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t).frame(width: 174 * u); tails(g, t); mute(g, t).frame(width: 148 * u) }.fixedSize(horizontal: false, vertical: true); Across(spacing: 10) { lamps(g, t); theme(g, t) }.fixedSize(horizontal: false, vertical: true) }
         }
     }
 
     private func equalizer(_ g: GeneralSettings, _ t: Texts) -> some View {
         // The EQ screen of the pedal has no cuts, so they only show when one is set.
         let b = g.bands[band], hasCuts = g.lowCut != nil || g.highCut != nil
-        return Card {
+        return Setting {
             HStack { Heading(t("gen.eq")); Spacer(); toggle(g.isEQOn, t("gen.eq"), t) { editor.setEQ(!g.isEQOn) } }
             Quiet(t("gen.eqHelp") + (g.isEQOn ? "" : " " + t("gen.eqOff")))
             VStack(spacing: (device == .phone ? 12 : 8) * u) {
@@ -93,17 +93,17 @@ struct GeneralPage: View {
     }
 
     private func usb(_ g: GeneralSettings, _ t: Texts) -> some View {
-        Card {
+        Setting {
             HStack(alignment: .top, spacing: 10 * u) {
                 VStack(alignment: .leading, spacing: 10 * u) { Heading(t("gen.usb")); choice((0...3).map { t("gen.usb\($0)") }, g.usb, t) { editor.setUSB($0) }; if (0...3).contains(g.usb) { Quiet(t("gen.usbHelp\(g.usb)")) } }.frame(maxWidth: .infinity, alignment: .leading)
                 turn(t("gen.level"), "\(g.usbLevel)", g.usbLevel, 0, 100, normal: 50, of: t("gen.usb")) { editor.setUSBLevel($0) }.fixedSize()
             }
         }
     }
-    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.right")); choice((0...2).map { t("gen.right\($0)") }, g.right, t, GeneralSettings.rights) { editor.setRight($0) } } }
-    private func tails(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.tails")); choice((0...2).map { t("gen.tails\($0)") }, g.tails, t) { editor.setTails($0) }; if (0...2).contains(g.tails) { Quiet(t("gen.tailsHelp\(g.tails)")) } } }
+    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Setting { Heading(t("gen.right")); choice((0...2).map { t("gen.right\($0)") }, g.right, t, GeneralSettings.rights) { editor.setRight($0) } } }
+    private func tails(_ g: GeneralSettings, _ t: Texts) -> some View { Setting { Heading(t("gen.tails")); choice((0...2).map { t("gen.tails\($0)") }, g.tails, t) { editor.setTails($0) }; if (0...2).contains(g.tails) { Quiet(t("gen.tailsHelp\(g.tails)")) } } }
     private func tempo(_ g: GeneralSettings, _ t: Texts) -> some View {
-        Card {
+        Setting {
             HStack(alignment: .top, spacing: 10 * u) {
                 VStack(alignment: .leading, spacing: 8 * u) { Heading(t("gen.tempo")); if g.tempo != nil { toggle(g.isSynced, t("gen.tempo"), t) { editor.setGlobalSync(!g.isSynced) } } else { state(false, t) }; Quiet(t(g.isSynced ? "gen.tempoOn" : "gen.tempoOff")) }.frame(maxWidth: .infinity, alignment: .leading)
                 if let n = g.tempo { turn("BPM", "\(n)", n, GeneralSettings.tempos.lowerBound, GeneralSettings.tempos.upperBound, of: t("gen.tempo")) { editor.setGlobalTempo($0) }.fixedSize() }
@@ -111,11 +111,11 @@ struct GeneralPage: View {
         }
     }
     private func input(_ g: GeneralSettings, _ t: Texts) -> some View {
-        Card { HStack(alignment: .top, spacing: 10 * u) { VStack(alignment: .leading, spacing: 8 * u) { Heading(t("gen.input")); Quiet(t("gen.inputHelp")) }.frame(maxWidth: .infinity, alignment: .leading); turn(t("gen.level"), decibel(g.inputGain), g.inputGain, GeneralSettings.inputs.lowerBound, GeneralSettings.inputs.upperBound, normal: 0, of: t("gen.input")) { editor.setInputGain($0) }.fixedSize() } }
+        Setting { HStack(alignment: .top, spacing: 10 * u) { VStack(alignment: .leading, spacing: 8 * u) { Heading(t("gen.input")); Quiet(t("gen.inputHelp")) }.frame(maxWidth: .infinity, alignment: .leading); turn(t("gen.level"), decibel(g.inputGain), g.inputGain, GeneralSettings.inputs.lowerBound, GeneralSettings.inputs.upperBound, normal: 0, of: t("gen.input")) { editor.setInputGain($0) }.fixedSize() } }
     }
     private func decibel(_ v: Int) -> String { (v > 0 ? "+" : "") + "\(v) dB" }
     private func lamps(_ g: GeneralSettings, _ t: Texts) -> some View {
-        Card {
+        Setting {
             Heading(t("gen.lamps"))
             HStack(alignment: .top, spacing: 4 * u) {
                 Footswitch(isLit: true, size: 54 * u).accessibilityHidden(true)
@@ -127,7 +127,7 @@ struct GeneralPage: View {
     /// The seven colours of the pedal, under the names the pedal gives them.
     private func theme(_ g: GeneralSettings, _ t: Texts) -> some View {
         let d = (device.isTouch ? 34 : 26) * u, name = GeneralSettings.themes.indices.contains(g.theme) ? GeneralSettings.themes[g.theme] : t("unknown.n", g.theme)
-        return Card {
+        return Setting {
             HStack { Heading(t("gen.themeName")); Spacer(); Text(name).font(Fonts.mono(13 * u)).lineLimit(1).fixedSize() }
             Flow(gap: 8 * u) {
                 ForEach(GeneralSettings.themes.indices, id: \.self) { n in
@@ -140,7 +140,7 @@ struct GeneralPage: View {
             Quiet(t("gen.theme"))
         }
     }
-    private func mute(_ g: GeneralSettings, _ t: Texts) -> some View { Card { Heading(t("gen.mute")); toggle(g.isTunerMuted, t("gen.mute"), t) { editor.setTunerMuted(!g.isTunerMuted) }; Quiet(t("gen.muteHelp")) } }
+    private func mute(_ g: GeneralSettings, _ t: Texts) -> some View { Setting { Heading(t("gen.mute")); toggle(g.isTunerMuted, t("gen.mute"), t) { editor.setTunerMuted(!g.isTunerMuted) }; Quiet(t("gen.muteHelp")) } }
 
     private func toggle(_ on: Bool, _ name: String, _ t: Texts, _ press: @escaping () -> Void) -> some View {
         Button(action: press) { state(on, t).padding(.horizontal, 12 * u).frame(height: (device == .mac ? 22 : device.button - 2) * u).overlay(Capsule().strokeBorder(Palette.line)).contentShape(Capsule()) }
@@ -157,6 +157,20 @@ struct GeneralPage: View {
                 Button { set(all[i]) } label: { Text(names[i]).fixedSize().padding(.horizontal, 10 * u) }.buttonStyle(Part(isChosen: all[i] == value, height: device == .mac ? 28 : nil)).disabled(!session.isReady).accessibilityAddTraits(all[i] == value ? .isSelected : [])
             }
             if !all.contains(value) { Text(t("unknown.n", value)).font(Fonts.text(13 * u, .medium)).lineLimit(1).fixedSize().padding(.horizontal, 10 * u).frame(height: 28 * u).foregroundColor(Palette.back).background(RoundedRectangle(cornerRadius: 7 * u).fill(Palette.ink)) }
+        }
+    }
+}
+
+/// A card with less air on a wide screen, so that the whole page fits without scrolling.
+private struct Setting<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.unit) private var u
+    @Environment(\.device) private var device
+    @Environment(\.isTall) private var isTall
+    var body: some View {
+        if device == .phone || isTall { Card { content } } else {
+            VStack(alignment: .leading, spacing: 8 * u) { content }.padding(12 * u).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(RoundedRectangle(cornerRadius: 10 * u).fill(Palette.raised))
         }
     }
 }
