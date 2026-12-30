@@ -33,7 +33,7 @@ struct GeneralPage: View {
     private func wide(_ g: GeneralSettings, _ t: Texts) -> some View {
         HStack(alignment: .top, spacing: 12 * u) {
             VStack(spacing: 10 * u) { equalizer(g, t); Across(spacing: 10) { tempo(g, t); input(g, t) }.fixedSize(horizontal: false, vertical: true) }.frame(minWidth: 480 * u)
-            VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); mute(g, t) }.fixedSize(horizontal: false, vertical: true); Across(spacing: 10) { lamps(g, t); theme(g, t) }.fixedSize(horizontal: false, vertical: true) }
+            VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); mute(g, t) }; Across(spacing: 10) { lamps(g, t); theme(g, t) }.fixedSize(horizontal: false, vertical: true) }
         }
     }
 
