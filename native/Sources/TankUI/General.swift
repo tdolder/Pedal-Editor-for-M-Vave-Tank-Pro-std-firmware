@@ -15,7 +15,7 @@ struct GeneralPage: View {
             if !editor.canWrite { Text(t("gen.fw", editor.firmware)).fixedSize(horizontal: false, vertical: true) }
             else if let g = editor.generalSettings {
                 VStack(alignment: .leading, spacing: 10 * u) {
-                    Quiet(t("gen.follows"))
+                    Quiet(t("gen.follows") + (device == .phone ? " " + t("gen.hold") : ""))
                     if isTall {
                         equalizer(g, t).frame(minHeight: 320 * u, maxHeight: 560 * u)
                         Group { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); mute(g, t) } }.fixedSize(horizontal: false, vertical: true)
@@ -39,10 +39,10 @@ struct GeneralPage: View {
         // The EQ screen of the pedal has no cuts, so they only show when one is set.
         let b = g.bands[band], hasCuts = g.lowCut != nil || g.highCut != nil
         return Card {
-            HStack { Heading(t("gen.eq")); Spacer(); Button { editor.setEQ(!g.isEQOn) } label: { state(g.isEQOn, t).padding(.horizontal, 12 * u).frame(height: (device.button - 2) * u).overlay(Capsule().strokeBorder(Palette.line)).contentShape(Capsule()) }.buttonStyle(.plain).disabled(!session.isReady).accessibilityLabel(t("onoff", t("gen.eq"))).accessibilityValue(t(g.isEQOn ? "on" : "off")) }
+            HStack { Heading(t("gen.eq")); Spacer(); Button { editor.setEQ(!g.isEQOn) } label: { state(g.isEQOn, t).padding(.horizontal, 12 * u).frame(height: (device == .mac ? 22 : device.button - 2) * u).overlay(Capsule().strokeBorder(Palette.line)).contentShape(Capsule()) }.buttonStyle(.plain).disabled(!session.isReady).accessibilityLabel(t("onoff", t("gen.eq"))).accessibilityValue(t(g.isEQOn ? "on" : "off")) }
             Quiet(t("gen.eqHelp") + (g.isEQOn ? "" : " " + t("gen.eqOff")))
-            VStack(spacing: 12 * u) {
-                Curve(settings: g, chosen: band).frame(minHeight: (device == .phone ? 120 : 76) * u, maxHeight: device == .phone ? 170 * u : .infinity)
+            VStack(spacing: (device == .phone ? 12 : 8) * u) {
+                Curve(settings: g, chosen: band).frame(minHeight: (device == .phone ? 120 : 60) * u, maxHeight: device == .phone ? 170 * u : .infinity)
                 HStack(spacing: 6 * u) {
                     ForEach(0..<4, id: \.self) { n in Button { band = n } label: { Text(t("gen.band", n + 1)).frame(maxWidth: .infinity) }.buttonStyle(Part(isChosen: n == band)).accessibilityAddTraits(n == band ? .isSelected : []) }
                 }
@@ -83,7 +83,7 @@ struct GeneralPage: View {
     }
     private func turn(_ name: String, _ shown: String, _ v: Int, _ low: Int, _ high: Int, normal: Int? = nil, _ set: @escaping (Int) -> Void) -> some View {
         VStack(spacing: 0) {
-            TurnDial(label: name, shown: shown, value: v, low: low, high: high, normal: normal, size: 66 * u, set: { n, _ in set(n) }) { editor.isTurning = $0 }
+            TurnDial(label: name, shown: shown, value: v, low: low, high: high, normal: normal, size: 66 * u, waits: device == .phone, set: { n, _ in set(n) }) { editor.isTurning = $0 }
             Text(shown).font(Fonts.mono(13 * u)).lineLimit(1).fixedSize().frame(height: 18 * u); Text(name).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).lineLimit(1).fixedSize().frame(height: 16 * u)
         }
         .frame(maxWidth: .infinity).disabled(!session.isReady).id("\(name)\(band)")

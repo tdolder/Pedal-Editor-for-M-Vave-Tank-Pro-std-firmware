@@ -78,6 +78,8 @@ struct TurnDial: View {
     let value: Int, low: Int, high: Int
     var normal: Int?
     let size: CGFloat
+    /// On a page that scrolls under your finger: hold the dial for a moment before it turns, so that a swipe only scrolls.
+    var waits = false
     /// `more` is true for every step after the first of one turn.
     let set: (_ value: Int, _ more: Bool) -> Void
     let hold: (Bool) -> Void
@@ -92,12 +94,12 @@ struct TurnDial: View {
     var body: some View {
         Dial(fraction: fraction(value), zero: low < 0 && high > 0 ? fraction(0) : nil, size: size).contentShape(Rectangle())
             // On a touch screen from the first touch, so that a page around it does not scroll instead
-            .gesture(DragGesture(minimumDistance: device.isTouch ? 0 : 1).updating($active) { _, s, _ in s = true }.onChanged { g in
+            .gesture(waits ? nil : DragGesture(minimumDistance: device.isTouch ? 0 : 1).updating($active) { _, s, _ in s = true }.onChanged { g in
                 if device.isTouch, from == nil, hypot(g.translation.width, g.translation.height) < 4 { return }
-                let start = from ?? value
-                if from == nil { from = start; last = start; hold(true) }
-                let n = min(high, max(low, start + Int((Double(g.translation.width - g.translation.height) * Double(high - low) / Double(device.isTouch ? 200 : 160 * u)).rounded())))
-                if n != last { let first = last == start && !moved; moved = true; last = n; set(n, !first) }
+                turn(g.translation)
+            })
+            .gesture(!waits ? nil : LongPressGesture(minimumDuration: 0.15, maximumDistance: 8).sequenced(before: DragGesture(minimumDistance: 0)).updating($active) { v, s, _ in if case .second(true, _) = v { s = true } }.onChanged { v in
+                if case let .second(true, g) = v { turn(g?.translation ?? .zero) }
             })
             // Also when the drag is broken off by something else
             .onChange(of: active) { on in if !on { from = nil; moved = false; hold(false) } }
@@ -114,6 +116,13 @@ struct TurnDial: View {
             .accessibilityAdjustableAction { d in set(min(high, max(low, value + (d == .increment ? 1 : -1))), false) }
     }
     @State private var moved = false
+
+    private func turn(_ by: CGSize) {
+        let start = from ?? value
+        if from == nil { from = start; last = start; hold(true) }
+        let n = min(high, max(low, start + Int((Double(by.width - by.height) * Double(high - low) / Double(device.isTouch ? 200 : 160 * u)).rounded())))
+        if n != last { let first = last == start && !moved; moved = true; last = n; set(n, !first) }
+    }
 }
 
 /// A small field for a number; it counts after Return or when you leave it.

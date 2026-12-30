@@ -111,6 +111,18 @@ import XCTest
         }
     }
 
+    /// Swiping over a dial of the equalizer scrolls; only after holding it does it turn.
+    func testGeneral() throws {
+        try XCTSkipIf(isPad); start()
+        any("identifier == 'bar.more'").tap(); Thread.sleep(forTimeInterval: 0.5); any("label BEGINSWITH \"Algemeen\" AND elementType == 9").tap(); Thread.sleep(forTimeInterval: 1)
+        let gain = any("label == 'Sterkte'"); XCTAssertTrue(gain.exists && gain.isHittable, "no dial for the gain"); let was = gain.value as? String, y = gain.frame.minY
+        func drag(_ hold: Double, _ dy: Double, _ v: Double) { let p = gain.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)); p.press(forDuration: hold, thenDragTo: p.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: XCUIGestureVelocity(rawValue: v), thenHoldForDuration: 0.1); Thread.sleep(forTimeInterval: 0.8) }
+        drag(0, -150, 900); XCTAssertEqual(gain.value as? String, was, "a swipe turned the dial"); XCTAssertLessThan(gain.frame.minY, y - 40, "a swipe over the dial does not scroll")
+        app.swipeDown(); Thread.sleep(forTimeInterval: 0.8); let at = gain.frame.minY
+        drag(0.5, -40, 200); XCTAssertNotEqual(gain.value as? String, was, "holding and dragging does not turn the dial"); XCTAssertEqual(gain.frame.minY, at, accuracy: 3, "the page scrolls along"); shot("general-turned")
+        let on = any("label CONTAINS 'Eind-EQ' AND elementType == 9"), state = on.value as? String; on.tap(); Thread.sleep(forTimeInterval: 0.5); XCTAssertNotEqual(on.value as? String, state, "the equalizer does not switch")
+    }
+
     /// All ten pedals: two rows on a phone, and dragging from one to the other.
     func testRows() {
         app.launchArguments = ["-all"]; app.launch(); XCTAssertTrue(any("label BEGINSWITH 'AMP, '").waitForExistence(timeout: 10)); shot("all")
