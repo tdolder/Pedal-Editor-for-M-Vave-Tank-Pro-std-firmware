@@ -55,10 +55,10 @@
     "air.notAllowed": "This app may not use Bluetooth. Allow it in Settings, under Pedal Editor.",
     "air.failed": "The pedal was found, but Bluetooth could not connect to it.",
     "air.otherKind": "The pedal does not offer editing over Bluetooth in the way this app knows ({0}).",
-    "general": "General",
+    "general": "Global",
     "gen.follows": "For all presets; follows your pedal. You set the final EQ here, the rest only shows for now. GLOBAL SAVE on the pedal keeps your changes.",
-    "gen.none": "Connect your pedal to see its general settings.",
-    "gen.fw": "This app does not know where firmware {0} keeps its general settings.",
+    "gen.none": "Connect your pedal to see its global settings.",
+    "gen.fw": "This app does not know where firmware {0} keeps its global settings.",
     "gen.eq": "Final EQ (EQ)",
     "gen.eqHelp": "Shapes the sound of all presets, to fit the room or the speaker.",
     "gen.band": "Band {0}",
@@ -101,7 +101,7 @@
     "gen.theme": "This is the light of the active preset. The other lights and the pedal's screen follow THEME: {0}.",
     "gen.eqOff": "You only hear it when it is on.",
     "gen.right2": "No cab",
-    "gen.fwSet": "The general settings can only be changed with firmware 40.",
+    "gen.fwSet": "The global settings can only be changed with firmware 40.",
     "gen.hold": "Hold a dial for a moment to turn it."
   },
   "nl": {
