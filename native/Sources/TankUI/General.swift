@@ -15,10 +15,9 @@ struct GeneralPage: View {
             if !editor.canWrite { Text(t("gen.fw", editor.firmware)).fixedSize(horizontal: false, vertical: true) }
             else if let g = editor.generalSettings {
                 VStack(alignment: .leading, spacing: 10 * u) {
-                    Quiet(t("gen.follows") + (device == .phone ? " " + t("gen.hold") : ""))
+                    Quiet(t("gen.follows") + (device.isTouch ? " " + t("gen.hold") : ""))
                     if isTall {
-                        equalizer(g, t).frame(minHeight: 320 * u, maxHeight: 560 * u)
-                        Group { usb(g, t); Across(spacing: 10) { right(g, t); mute(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); theme(g, t) } }.fixedSize(horizontal: false, vertical: true)
+                        ViewThatFits(in: .vertical) { tall(g, t); ScrollView { tall(g, t) } }
                     } else if device == .phone { equalizer(g, t); usb(g, t); right(g, t); tempo(g, t); input(g, t); lamps(g, t); theme(g, t); mute(g, t) } else {
                         // In a low window the page scrolls, rather than pushing the menu out of view.
                         ViewThatFits(in: .vertical) { wide(g, t); ScrollView { wide(g, t) } }
@@ -30,6 +29,12 @@ struct GeneralPage: View {
         }
     }
 
+    private func tall(_ g: GeneralSettings, _ t: Texts) -> some View {
+        VStack(spacing: 10 * u) {
+            equalizer(g, t).frame(maxHeight: 560 * u)
+            Group { usb(g, t); Across(spacing: 10) { right(g, t); mute(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); theme(g, t) } }.fixedSize(horizontal: false, vertical: true)
+        }
+    }
     private func wide(_ g: GeneralSettings, _ t: Texts) -> some View {
         HStack(alignment: .top, spacing: 12 * u) {
             VStack(spacing: 10 * u) { equalizer(g, t); Across(spacing: 10) { tempo(g, t); input(g, t) }.fixedSize(horizontal: false, vertical: true) }.frame(minWidth: 480 * u)
@@ -44,7 +49,7 @@ struct GeneralPage: View {
             HStack { Heading(t("gen.eq")); Spacer(); toggle(g.isEQOn, t("gen.eq"), t) { editor.setEQ(!g.isEQOn) } }
             Quiet(t("gen.eqHelp") + (g.isEQOn ? "" : " " + t("gen.eqOff")))
             VStack(spacing: (device == .phone ? 12 : 8) * u) {
-                Curve(settings: g, chosen: band).frame(minHeight: (device == .phone ? 120 : 60) * u, maxHeight: device == .phone ? 170 * u : .infinity)
+                Curve(settings: g, chosen: band).frame(minHeight: (device == .phone ? 120 : isTall ? 150 : 60) * u, maxHeight: device == .phone ? 170 * u : .infinity)
                 HStack(spacing: 6 * u) {
                     ForEach(0..<4, id: \.self) { n in Button { band = n } label: { Text(t("gen.band", n + 1)).frame(maxWidth: .infinity) }.buttonStyle(Part(isChosen: n == band)).accessibilityAddTraits(n == band ? .isSelected : []) }
                 }
@@ -86,7 +91,7 @@ struct GeneralPage: View {
     }
     private func turn(_ name: String, _ shown: String, _ v: Int, _ low: Int, _ high: Int, normal: Int? = nil, of whole: String? = nil, size: CGFloat = 66, _ set: @escaping (Int) -> Void) -> some View {
         VStack(spacing: 0) {
-            TurnDial(label: whole.map { "\($0), \(name)" } ?? name, shown: shown, value: v, low: low, high: high, normal: normal, size: size * u, waits: device == .phone, set: { n, _ in set(n) }) { editor.isTurning = $0 }
+            TurnDial(label: whole.map { "\($0), \(name)" } ?? name, shown: shown, value: v, low: low, high: high, normal: normal, size: size * u, waits: device.isTouch, set: { n, _ in set(n) }) { editor.isTurning = $0 }
             Text(shown).font(Fonts.mono(13 * u)).lineLimit(1).fixedSize().frame(height: 18 * u); Text(name).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).lineLimit(1).fixedSize().frame(height: 16 * u)
         }
         .frame(maxWidth: .infinity).disabled(!session.isReady).id("\(name)\(band)")
@@ -120,17 +125,19 @@ struct GeneralPage: View {
     }
     /// The seven colours of the pedal, under the names the pedal gives them.
     private func theme(_ g: GeneralSettings, _ t: Texts) -> some View {
-        let d = (device.isTouch ? 34 : 26) * u, name = GeneralSettings.themes.indices.contains(g.theme) ? GeneralSettings.themes[g.theme] : t("unknown.n", g.theme)
+        // Around every dot there is room for a finger, up to the next one.
+        let d = (device.isTouch ? 34 : 26) * u, room = (device.isTouch ? 44 : 26) * u, name = GeneralSettings.themes.indices.contains(g.theme) ? GeneralSettings.themes[g.theme] : t("unknown.n", g.theme)
         return Setting {
             HStack { Heading(t("gen.themeName")); Spacer(); Text(name).font(Fonts.mono(13 * u)).lineLimit(1).fixedSize() }
-            Flow(gap: 8 * u) {
+            Flow(gap: device.isTouch ? 0 : 8 * u) {
                 ForEach(GeneralSettings.themes.indices, id: \.self) { n in
                     Button { editor.setTheme(n) } label: {
-                        Circle().fill(Color(hex: Lights.themes[n])).padding(5 * u).overlay(Circle().strokeBorder(n == g.theme ? Palette.ink : .clear, lineWidth: 2 * u)).frame(width: d, height: d).contentShape(Circle())
+                        Circle().fill(Color(hex: Lights.themes[n])).padding(5 * u).overlay(Circle().strokeBorder(n == g.theme ? Palette.ink : .clear, lineWidth: 2 * u)).frame(width: d, height: d).frame(width: room, height: room).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).disabled(!session.isReady).accessibilityLabel(GeneralSettings.themes[n]).accessibilityAddTraits(n == g.theme ? .isSelected : [])
                 }
             }
+            .padding(.horizontal, (d - room) / 2)
             Quiet(t("gen.theme"))
         }
     }

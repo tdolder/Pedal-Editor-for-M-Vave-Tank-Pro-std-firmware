@@ -111,16 +111,30 @@ import XCTest
         }
     }
 
-    /// Swiping over a dial of the equalizer scrolls; only after holding it does it turn.
-    func testGeneral() throws {
-        try XCTSkipIf(isPad); start()
-        any("identifier == 'bar.more'").tap(); Thread.sleep(forTimeInterval: 0.5); any("label BEGINSWITH \"Global\" AND elementType == 9").tap(); Thread.sleep(forTimeInterval: 1)
+    /// Swiping over a dial scrolls; only after holding it does it turn. Also the choices, the colours and the switches of this page.
+    func testGeneral() {
+        start()
+        if isPad { app.buttons["Global"].firstMatch.tap() } else { any("identifier == 'bar.more'").tap(); Thread.sleep(forTimeInterval: 0.5); any("label BEGINSWITH \"Global\" AND elementType == 9").tap() }
+        Thread.sleep(forTimeInterval: 1)
         let gain = any("label == 'Sterkte'"); XCTAssertTrue(gain.exists && gain.isHittable, "no dial for the gain"); let was = gain.value as? String, y = gain.frame.minY
-        func drag(_ hold: Double, _ dy: Double, _ v: Double) { let p = gain.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)); p.press(forDuration: hold, thenDragTo: p.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: XCUIGestureVelocity(rawValue: v), thenHoldForDuration: 0.1); Thread.sleep(forTimeInterval: 0.8) }
-        drag(0, -150, 900); XCTAssertEqual(gain.value as? String, was, "a swipe turned the dial"); XCTAssertLessThan(gain.frame.minY, y - 40, "a swipe over the dial does not scroll")
+        func drag(_ e: XCUIElement, _ hold: Double, _ dy: Double, _ v: Double) { let p = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)); p.press(forDuration: hold, thenDragTo: p.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: XCUIGestureVelocity(rawValue: v), thenHoldForDuration: 0.1); Thread.sleep(forTimeInterval: 0.8) }
+        drag(gain, 0, -150, 900); XCTAssertEqual(gain.value as? String, was, "a swipe turned the dial"); XCTAssertLessThan(gain.frame.minY, y - 40, "a swipe over the dial does not scroll")
         app.swipeDown(); Thread.sleep(forTimeInterval: 0.8); let at = gain.frame.minY
-        drag(0.5, -40, 200); XCTAssertNotEqual(gain.value as? String, was, "holding and dragging does not turn the dial"); XCTAssertEqual(gain.frame.minY, at, accuracy: 3, "the page scrolls along"); shot("general-turned")
+        drag(gain, 0.5, -40, 200); XCTAssertNotEqual(gain.value as? String, was, "holding and dragging does not turn the dial"); XCTAssertEqual(gain.frame.minY, at, accuracy: 3, "the page scrolls along"); shot("general-turned")
         let on = any("label CONTAINS 'Eind-EQ' AND elementType == 9"), state = on.value as? String; on.tap(); Thread.sleep(forTimeInterval: 0.5); XCTAssertNotEqual(on.value as? String, state, "the equalizer does not switch")
+
+        /// Scrolls on until this is well in view.
+        func find(_ e: XCUIElement, _ name: String) { for _ in 0..<8 where !e.isHittable || e.frame.maxY > app.frame.maxY - 110 { drag(app, 0, -200, 400) }; XCTAssertTrue(e.exists && e.isHittable, "\(name) is not in view") }
+        let level = any("label == 'USB-opname (USB, USBRec), Niveau'"); if !isPad { find(level, "the USB level") }
+        let set = level.value as? String, top = level.frame.minY; drag(level, 0, isPad ? 150 : -150, 900)
+        // On the iPad the page may already be at its top, so there it is swiped both ways
+        var way = abs(level.frame.minY - top); if isPad { let y = level.frame.minY; drag(level, 0, -150, 900); way = max(way, abs(level.frame.minY - y)) }
+        XCTAssertEqual(level.value as? String, set, "a swipe turned the USB level"); XCTAssertGreaterThan(way, 40, "a swipe over the USB level does not scroll")
+        let noCab = app.buttons["Zonder cab"]; find(noCab, "the right output"); XCTAssertFalse(noCab.isSelected); noCab.tap(); Thread.sleep(forTimeInterval: 0.6); XCTAssertTrue(noCab.isSelected, "the right output does not change")
+        let red = any("label == 'Lampjes (ACTIVE LED), Rood'"); find(red, "the red dial"); let r = red.value as? String, place = red.frame.minY
+        drag(red, 0.5, -40, 200); XCTAssertNotEqual(red.value as? String, r, "the red dial does not turn"); XCTAssertEqual(red.frame.minY, place, accuracy: 3, "the page scrolls along with the red dial")
+        let pink = app.buttons["PINK"]; find(pink, "the theme"); XCTAssertFalse(pink.isSelected); pink.tap(); Thread.sleep(forTimeInterval: 0.6); XCTAssertTrue(pink.isSelected, "the theme does not change"); shot("general-end")
+        let mute = any("label == 'Stil bij stemmen aan of uit' AND elementType == 9"); find(mute, "silent while tuning"); let m = mute.value as? String; mute.tap(); Thread.sleep(forTimeInterval: 0.6); XCTAssertNotEqual(mute.value as? String, m, "silent while tuning does not switch")
     }
 
     /// All ten pedals: two rows on a phone, and dragging from one to the other.
