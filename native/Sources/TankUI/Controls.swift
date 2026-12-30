@@ -113,11 +113,9 @@ struct TurnDial: View {
                 if device.isTouch, from == nil, hypot(g.translation.width, g.translation.height) < 4 { return }
                 turn(g.translation)
             })
-            .gesture(!waits ? nil : LongPressGesture(minimumDuration: 0.15, maximumDistance: 8).sequenced(before: DragGesture(minimumDistance: 0)).updating($active) { v, s, _ in if case .second(true, _) = v { s = true } }.onChanged { v in
-                if case let .second(true, g) = v { turn(g?.translation ?? .zero) }
-            })
+            .overlay { if waits { HoldToTurn(turn: turn, end: letGo, twice: { if let normal { set(normal, false) } }) } }
             // Also when the drag is broken off by something else
-            .onChange(of: active) { on in if !on { from = nil; moved = false; hold(false) } }
+            .onChange(of: active) { on in if !on { letGo() } }
             .onDisappear { if from != nil { hold(false) } }
             // A finger hides the value under the dial
             .overlay(alignment: .top) {
@@ -126,12 +124,13 @@ struct TurnDial: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.cream)).shadow(color: .black.opacity(0.6), radius: 10, y: 6).fixedSize().alignmentGuide(.top) { $0[.bottom] + 22 }.allowsHitTesting(false)
                 }
             }
-            .simultaneousGesture(TapGesture(count: 2).onEnded { if let normal { set(normal, false) } })
+            .simultaneousGesture(TapGesture(count: 2).onEnded { if !waits, let normal { set(normal, false) } })
             .accessibilityElement().accessibilityLabel(label).accessibilityValue(shown)
             .accessibilityAdjustableAction { d in set(min(high, max(low, value + (d == .increment ? 1 : -1))), false) }
     }
     @State private var moved = false
 
+    private func letGo() { from = nil; moved = false; hold(false) }
     private func turn(_ by: CGSize) {
         let start = from ?? value
         if from == nil { from = start; last = start; hold(true) }
@@ -139,6 +138,42 @@ struct TurnDial: View {
         if n != last { let first = last == start && !moved; moved = true; last = n; set(n, !first) }
     }
 }
+
+/// Turns after holding for a moment. SwiftUI's own long press keeps a page from scrolling, UIKit's lets a swipe through.
+#if canImport(UIKit)
+private struct HoldToTurn: UIViewRepresentable {
+    let turn: (CGSize) -> Void, end: () -> Void, twice: () -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(), press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.press(_:)))
+        press.minimumPressDuration = 0.15; press.allowableMovement = 8; view.addGestureRecognizer(press)
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)); tap.numberOfTapsRequired = 2; view.addGestureRecognizer(tap)
+        return view
+    }
+    func updateUIView(_ view: UIView, context: Context) { context.coordinator.now = self; view.isUserInteractionEnabled = context.environment.isEnabled }
+
+    @MainActor final class Coordinator: NSObject {
+        var now: HoldToTurn
+        private var start = CGPoint.zero
+        init(_ now: HoldToTurn) { self.now = now }
+        @objc func press(_ g: UILongPressGestureRecognizer) {
+            let p = g.location(in: nil)
+            switch g.state {
+            case .began: start = p; now.turn(.zero)
+            case .changed: now.turn(CGSize(width: p.x - start.x, height: p.y - start.y))
+            case .ended, .cancelled, .failed: now.end()
+            default: break
+            }
+        }
+        @objc func tap() { now.twice() }
+    }
+}
+#else
+private struct HoldToTurn: View {
+    let turn: (CGSize) -> Void, end: () -> Void, twice: () -> Void
+    var body: some View { EmptyView() }
+}
+#endif
 
 /// A small field for a number; it counts after Return or when you leave it.
 struct NumberField: View {
