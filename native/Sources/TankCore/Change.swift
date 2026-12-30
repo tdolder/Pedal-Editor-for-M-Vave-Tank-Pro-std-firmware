@@ -9,7 +9,7 @@ public enum Change: Equatable, Sendable {
     case commit
     /// The volume and the own tempo of the drums, which have no controller; known for firmware 40 only.
     case drumVolume(Int), drumTempo(Int)
-    /// A part of the general settings, by its place there; for now only the final EQ.
+    /// A part of the general settings, by its place there.
     case general(offset: Int, bytes: [UInt8])
     /// What one of the controllers 50 to 99 turns: block, model and setting, or three zeros for nothing.
     case controller(Int, [UInt8])
@@ -87,7 +87,16 @@ public enum Outgoing {
         case 0x28...0x2B: return d.count == 1 && GeneralSettings.qs.contains(Int(d[0]))
         case 0x2C...0x2F: return d.count == 1 && GeneralSettings.gains.contains(Int(Int8(bitPattern: d[0])))
         case 0x30, 0x32, 0x34, 0x36: return d.count == 2 && GeneralSettings.frequencies.contains(Int(d[0]) | Int(d[1]) << 8)
-        case 0x3C: return d == [0] || d == [1]
+        case 0x03, 0x3C: return d == [0] || d == [1]
+        case 0x04: return d.count == 1 && d[0] <= 2
+        case 0x05: return d.count == 1 && d[0] <= 3
+        case 0x20: return d.count == 1 && GeneralSettings.themes.indices.contains(Int(d[0]))
+        case 0xD4: return d.count == 1 && d[0] <= 100
+        case 0xD6: return d.count == 1 && d[0] <= 30
+        case 0xD7: return d.count == 3
+        case 0xDD: return d.count == 1 && GeneralSettings.rights.contains(Int(d[0]))
+        case 0xE0: return d == [0xB0] || d == [0xB1]
+        case 0xE1: return d.count == 1 && GeneralSettings.tempos.contains(Int(d[0]))
         default: break
         }
         if (Controllers.start..<(Controllers.start + Controllers.size)).contains(offset) {

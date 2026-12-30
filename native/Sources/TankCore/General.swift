@@ -1,7 +1,7 @@
 import Foundation
 
 /// The settings that hold for the whole pedal, whatever the preset. The places were found by mvave-re on firmware 38 (MIT, see THIRD-PARTY-NOTICES.md).
-/// For now this app only changes the equalizer; the rest it shows.
+/// This app changes what the menu of the pedal also has. The two cuts are not in there, so those it only shows.
 public struct GeneralSettings: Equatable, Sendable {
     public struct Band: Equatable, Sendable {
         public let frequency: Int, gain: Int, q: Double
@@ -30,6 +30,7 @@ public struct GeneralSettings: Equatable, Sendable {
 
     /// What this app sets at most, in Hz, dB and tenths. The dials of the pedal seem to go a bit further.
     public static let frequencies = 20...20000, gains = -15...15, qs = 3...100
+    public static let inputs = -15...15, tempos = 40...240
 
     /// Nil when the settings are not there, as in the sample data.
     public init?(_ b: [UInt8]) {
@@ -72,6 +73,22 @@ extension Editor {
     public func setGain(_ band: Int, _ db: Int) { setGeneral(0x2C + band, [UInt8(bitPattern: Int8(limit(db, GeneralSettings.gains)))]) }
     /// In tenths.
     public func setQ(_ band: Int, _ q: Int) { setGeneral(0x28 + band, [UInt8(limit(q, GeneralSettings.qs))]) }
+
+    public func setUSB(_ n: Int) { if (0...3).contains(n) { setGeneral(5, [UInt8(n)]) } }
+    public func setUSBLevel(_ v: Int) { setGeneral(0xD4, [UInt8(limit(v, 0...100))]) }
+    public func setRight(_ n: Int) { if GeneralSettings.rights.contains(n) { setGeneral(0xDD, [UInt8(n)]) } }
+    public func setTails(_ n: Int) { if (0...2).contains(n) { setGeneral(4, [UInt8(n)]) } }
+    public func setTunerMuted(_ on: Bool) { setGeneral(3, [on ? 1 : 0]) }
+    public func setInputGain(_ db: Int) { setGeneral(0xD6, [UInt8(limit(db, GeneralSettings.inputs) + 15)]) }
+    /// Only when the pedal keeps this tempo; the place then carries a mark.
+    public func setGlobalSync(_ on: Bool) { if generalSettings?.tempo != nil { setGeneral(0xE0, [on ? 0xB1 : 0xB0]) } }
+    public func setGlobalTempo(_ v: Int) { if generalSettings?.tempo != nil { setGeneral(0xE1, [UInt8(limit(v, GeneralSettings.tempos))]) } }
+    public func setTheme(_ n: Int) { if GeneralSettings.themes.indices.contains(n) { setGeneral(0x20, [UInt8(n)]) } }
+    /// Red, green or blue of the light of the active preset. The three always go together, so the pedal never shows a colour in between.
+    public func setColour(_ part: Int, _ v: Int) {
+        guard var c = generalSettings?.colour, c.indices.contains(part) else { return }
+        c[part] = UInt8(limit(v, 0...255)); setGeneral(0xD7, c)
+    }
 
     private func limit(_ v: Int, _ r: ClosedRange<Int>) -> Int { min(r.upperBound, max(r.lowerBound, v)) }
     private func setGeneral(_ o: Int, _ b: [UInt8]) {

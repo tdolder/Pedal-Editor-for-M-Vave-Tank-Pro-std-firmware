@@ -50,7 +50,7 @@ struct Dial: View {
 struct Lights {
     var active = Palette.accent, other = Color(hex: 0xEFDFB4)
     /// As close as a screen comes to what the pedal shows, by the number of the theme.
-    private static let themes: [UInt32] = [0x8B45FF, 0xFF8A1F, 0xFF3333, 0x3472FF, 0xFF5CB8, 0xF2DC5A, 0x2FD9EA]
+    static let themes: [UInt32] = [0x8B45FF, 0xFF8A1F, 0xFF3333, 0x3472FF, 0xFF5CB8, 0xF2DC5A, 0x2FD9EA]
     init(_ g: GeneralSettings? = nil) {
         guard let g else { return }
         active = Lights.colour(g)
