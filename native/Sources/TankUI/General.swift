@@ -110,7 +110,7 @@ struct GeneralPage: View {
         Card {
             Heading(t("gen.lamps"))
             HStack(spacing: 12 * u) {
-                Footswitch(isLit: true, size: 62 * u, light: Color(.sRGB, red: Double(g.colour[0]) / 255, green: Double(g.colour[1]) / 255, blue: Double(g.colour[2]) / 255))
+                Footswitch(isLit: true, size: 62 * u)
                 VStack(alignment: .leading, spacing: 2 * u) { ForEach(Array(zip(["gen.red", "gen.green", "gen.blue"], g.colour)), id: \.0) { k, v in Text("\(t(k)) \(v)").font(Fonts.mono(12 * u)).foregroundColor(Palette.soft).lineLimit(1) } }
             }
             .accessibilityElement(children: .combine)

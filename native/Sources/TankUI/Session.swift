@@ -340,14 +340,14 @@ public struct Surroundings {
         if case PedalError.otherDevice = error { message = m } else { message = { $0("trial.failed", m($0)) } }
     }
 
-    /// Looks every second for changes made on the pedal itself.
+    /// Looks every second for changes made on the pedal itself. The colours of the lights are among the general settings, so those are also read now and then on the other pages.
     private func follow(_ l: PedalLink, _ e: Editor) async {
-        var missed = 0
+        var missed = 0, round = 0
         while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             if Task.isCancelled { return }
             if !e.isLocked, let v = around.otherEditor() { return lose { $0("trial.other", v) } }
-            do { try await e.poll(); try await e.player.poll(); if tab == .general { try await e.pollGeneral() }; missed = 0 } catch {
+            do { try await e.poll(); try await e.player.poll(); round += 1; if tab == .general || round % 5 == 0 { try await e.pollGeneral() }; missed = 0 } catch {
                 if Task.isCancelled { return }
                 missed += 1
                 if missed == 3 { return lose { $0("lost.next", $0("lost.silent")) } }

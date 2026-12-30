@@ -46,12 +46,27 @@ struct Dial: View {
     }
 }
 
-/// The footswitch with a ring of light in three parts: orange for the preset on the pedal, cream for the others.
+/// The colours of the rings, as on the pedal: ACTIVE LED for the preset in use, THEME for the others. Orange and cream while these are not known.
+struct Lights {
+    var active = Palette.accent, other = Color(hex: 0xEFDFB4)
+    /// As close as a screen comes to what the pedal shows, by the number of the theme.
+    private static let themes: [UInt32] = [0x8B45FF, 0xFF8A1F, 0xFF3333, 0x3472FF, 0xFF5CB8, 0xF2DC5A, 0x2FD9EA]
+    init(_ g: GeneralSettings? = nil) {
+        guard let g else { return }
+        active = Lights.colour(g)
+        if Lights.themes.indices.contains(g.theme) { other = Color(hex: Lights.themes[g.theme]) }
+    }
+    static func colour(_ g: GeneralSettings) -> Color { Color(.sRGB, red: Double(g.colour[0]) / 255, green: Double(g.colour[1]) / 255, blue: Double(g.colour[2]) / 255) }
+}
+private struct LightsKey: EnvironmentKey { static let defaultValue = Lights() }
+extension EnvironmentValues { var lights: Lights { get { self[LightsKey.self] } set { self[LightsKey.self] = newValue } } }
+
+/// The footswitch with a ring of light in three parts. The preset on the pedal glows.
 struct Footswitch: View {
     let isLit: Bool, size: CGFloat
-    /// The colour when it is lit.
-    var light = Palette.accent
+    @Environment(\.lights) private var lights
     var body: some View {
+        let light = lights.active, other = lights.other
         Canvas { c, s in
             var c = c; c.scaleBy(x: s.width / 200, y: s.height / 200)
             let middle = CGPoint(x: 100, y: 100), edge = Color(hex: 0x0B0C0D)
@@ -59,7 +74,7 @@ struct Footswitch: View {
             c.fill(disc(92), with: .color(edge)); c.stroke(disc(92), with: .color(Color(hex: 0x33373D)), lineWidth: 3)
             for start in [95.0, 215, 335] {
                 let arc = Path { $0.addArc(center: middle, radius: 74, startAngle: .degrees(start), endAngle: .degrees(start + 110), clockwise: false) }
-                c.stroke(arc, with: .color(isLit ? light : Color(hex: 0xEFDFB4).opacity(0.7)), lineWidth: 22)
+                c.stroke(arc, with: .color(isLit ? light : other.opacity(0.75)), lineWidth: 22)
                 if isLit { c.stroke(arc, with: .color(.white.opacity(0.55)), lineWidth: 4) }
             }
             let nut = Path { p in

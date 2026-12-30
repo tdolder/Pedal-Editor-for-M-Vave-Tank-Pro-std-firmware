@@ -20,6 +20,7 @@ public struct RootView: View {
                 .frame(width: g.size.width, height: g.size.height)
             }
         }
+        .environment(\.lights, Lights(session.editor?.generalSettings))
         .background(Palette.back.ignoresSafeArea()).ignoresSafeArea(.keyboard)
         .preferredColorScheme(.dark)
         .fileImporter(isPresented: Binding { session.picking != nil } set: { if !$0 { session.picking = nil } }, allowedContentTypes: session.pickTypes) { session.picked($0) }
