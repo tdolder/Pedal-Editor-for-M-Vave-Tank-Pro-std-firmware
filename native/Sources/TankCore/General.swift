@@ -13,16 +13,15 @@ public struct GeneralSettings: Equatable, Sendable {
     public let lowCut: Int?, highCut: Int?
     /// 0 normal, 1 without the backing, 2 re-amp, 3 dry.
     public let usb: Int, usbLevel: Int
-    /// One of `rights`: normal, dry, without the cabinet.
+    /// The right output: 0 normal, 1 dry, 2 without the cabinet. Firmware 40 listens to place 4 (tried on a real pedal; on 38 this place was for the tails) and also keeps
+    /// the choice elsewhere, in the numbers of `kept`.
     public let right: Int
-    public static let rights = [0, 1, 5]
-    /// Echo and reverb after going to another preset: 0 stop, 1 the pedal decides, 2 ring out.
-    public let tails: Int
+    static let kept: [UInt8] = [0, 1, 5]
     public let isTunerMuted: Bool
     public let colour: [UInt8]
     /// In dB, the "IN LEVEL" of the pedal.
     public let inputGain: Int
-    /// One tempo for every preset, and that tempo; nil when the pedal does not keep it.
+    /// One tempo for every preset, and that tempo; nil when the pedal does not keep it. The pedal accepts a change of these two but does nothing with it, so this app only shows them.
     public let isSynced: Bool, tempo: Int?
     /// The colours of the pedal's screen, by number and as the pedal calls them.
     public let theme: Int
@@ -30,7 +29,7 @@ public struct GeneralSettings: Equatable, Sendable {
 
     /// What this app sets at most, in Hz, dB and tenths. The dials of the pedal seem to go a bit further.
     public static let frequencies = 20...20000, gains = -15...15, qs = 3...100
-    public static let inputs = -15...15, tempos = 40...240
+    public static let inputs = -15...15
 
     /// Nil when the settings are not there, as in the sample data.
     public init?(_ b: [UInt8]) {
@@ -39,7 +38,7 @@ public struct GeneralSettings: Equatable, Sendable {
         isEQOn = b[0x3C] != 0
         bands = (0..<4).map { Band(frequency: two(0x30 + $0 * 2), gain: Int(Int8(bitPattern: b[0x2C + $0])), q: Double(b[0x28 + $0]) / 10) }
         lowCut = two(0x38) <= 19 ? nil : two(0x38); highCut = two(0x3A) >= 20001 || two(0x3A) == 0 ? nil : two(0x3A)
-        usb = Int(b[5]); usbLevel = Int(b[0xD4]); right = Int(b[0xDD]); tails = Int(b[4]); isTunerMuted = b[3] != 0; colour = Array(b[0xD7...0xD9])
+        usb = Int(b[5]); usbLevel = Int(b[0xD4]); right = Int(b[4]); isTunerMuted = b[3] != 0; colour = Array(b[0xD7...0xD9])
         let kept = b[0xE0] & 0xF0 == 0xB0; isSynced = kept && b[0xE0] & 1 == 1; tempo = kept ? Int(b[0xE1]) : nil; inputGain = min(30, Int(b[0xD6])) - 15; theme = Int(b[0x20])
     }
 
@@ -76,13 +75,9 @@ extension Editor {
 
     public func setUSB(_ n: Int) { if (0...3).contains(n) { setGeneral(5, [UInt8(n)]) } }
     public func setUSBLevel(_ v: Int) { setGeneral(0xD4, [UInt8(limit(v, 0...100))]) }
-    public func setRight(_ n: Int) { if GeneralSettings.rights.contains(n) { setGeneral(0xDD, [UInt8(n)]) } }
-    public func setTails(_ n: Int) { if (0...2).contains(n) { setGeneral(4, [UInt8(n)]) } }
+    public func setRight(_ n: Int) { if GeneralSettings.kept.indices.contains(n) { setGeneral(0xDD, [GeneralSettings.kept[n]]); setGeneral(4, [UInt8(n)]) } }
     public func setTunerMuted(_ on: Bool) { setGeneral(3, [on ? 1 : 0]) }
     public func setInputGain(_ db: Int) { setGeneral(0xD6, [UInt8(limit(db, GeneralSettings.inputs) + 15)]) }
-    /// Only when the pedal keeps this tempo; the place then carries a mark.
-    public func setGlobalSync(_ on: Bool) { if generalSettings?.tempo != nil { setGeneral(0xE0, [on ? 0xB1 : 0xB0]) } }
-    public func setGlobalTempo(_ v: Int) { if generalSettings?.tempo != nil { setGeneral(0xE1, [UInt8(limit(v, GeneralSettings.tempos))]) } }
     public func setTheme(_ n: Int) { if GeneralSettings.themes.indices.contains(n) { setGeneral(0x20, [UInt8(n)]) } }
     /// Red, green or blue of the light of the active preset. The three always go together, so the pedal never shows a colour in between.
     public func setColour(_ part: Int, _ v: Int) {

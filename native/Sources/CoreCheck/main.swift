@@ -79,19 +79,17 @@ await section("general settings are read from the right places") {
     // The values mvave-re read from its pedal
     for (o, v) in [(4, 2), (0x28, 7), (0x29, 7), (0x2A, 7), (0x2B, 7), (0x30, 100), (0x32, 0xEE), (0x33, 2), (0x34, 0x40), (0x35, 6), (0x36, 0xA0), (0x37, 0x0F), (0x38, 19), (0x3A, 0x14), (0x3B, 0x50), (0xD4, 50), (0xD6, 15), (0xD7, 0x12), (0xD8, 0xFF), (0xE0, 0xB0), (0xE1, 80)] { b[o] = UInt8(v) }
     let g = GeneralSettings(b)!; check(g.bands.map(\.frequency) == [100, 750, 1600, 4000] && g.bands.allSatisfy { $0.q == 0.7 && $0.gain == 0 } && !g.isEQOn && g.lowCut == nil && g.highCut == nil, "\(g)")
-    check(g.usb == 0 && g.usbLevel == 50 && g.right == 0 && g.tails == 2 && !g.isTunerMuted && g.colour == [0x12, 0xFF, 0] && g.inputGain == 0 && !g.isSynced && g.tempo == 80, "\(g)"); for f in [20.0, 750, 20000] { check(abs(g.response(at: f)) < 1e-9, "flat at \(f)") }
+    check(g.usb == 0 && g.usbLevel == 50 && g.right == 2 && !g.isTunerMuted && g.colour == [0x12, 0xFF, 0] && g.inputGain == 0 && !g.isSynced && g.tempo == 80, "\(g)"); for f in [20.0, 750, 20000] { check(abs(g.response(at: f)) < 1e-9, "flat at \(f)") }
     b[0x2D] = 0xFA; b[0x38] = 80; let h = GeneralSettings(b)!; check(h.bands[1].gain == -6 && h.lowCut == 80 && abs(h.response(at: 750) + 6) < 0.05 && abs(h.response(at: 80) + 3) < 0.3, "\(h.response(at: 750)) \(h.response(at: 80))")
     let d = SimulatedPedal(x.pedal), link = PedalLink(d); await link.open(); let e = Editor(saved: try await link.presets(), general: try await link.general(), firmware: try await link.firmware(), link: link); d.set()
     d.turnGeneral(5, 3); try await e.pollGeneral(); check(e.generalSettings?.usb == 3 && d.asked.allSatisfy { $0.command == 0x23 }, "follows and never writes")
     e.setEQ(true); for v in 1...5 { e.setGain(1, -v) }; e.setGain(2, 99); e.setFrequency(3, 5000); e.setQ(0, 12); await e.player.flush(); let kept = try await link.general(), s = GeneralSettings(kept)!
     check(s.isEQOn && s.bands.map(\.gain) == [0, -5, 15, 0] && s.bands[3].frequency == 5000 && s.bands[0].q == 1.2 && s == e.generalSettings, "the equalizer arrives: \(s.bands)")
-    e.setGlobalSync(true); e.setGlobalTempo(90); await e.player.flush(); let bare = try await link.general(); check(bare[0xE0] == kept[0xE0] && bare[0xE1] == kept[0xE1] || kept[0xE0] & 0xF0 == 0xB0, "no tempo where the pedal keeps none")
     d.setGeneral(); try await Task.sleep(nanoseconds: 1_100_000_000); try await e.pollGeneral()
-    e.setUSB(2); e.setUSB(9); e.setUSBLevel(140); e.setRight(5); e.setRight(4); e.setTails(2); e.setTunerMuted(false); e.setInputGain(-40); e.setGlobalSync(false); e.setGlobalTempo(300); e.setTheme(6); e.setTheme(7); e.setColour(0, 200); e.setColour(2, 300); await e.player.flush()
+    e.setUSB(2); e.setUSB(9); e.setUSBLevel(140); e.setRight(2); e.setRight(5); e.setTunerMuted(false); e.setInputGain(-40); e.setTheme(6); e.setTheme(7); e.setColour(0, 200); e.setColour(2, 300); await e.player.flush()
     let all = try await link.general(), a = GeneralSettings(all)!
-    check(a == e.generalSettings && a.usb == 2 && a.usbLevel == 100 && a.right == 5 && a.tails == 2 && !a.isTunerMuted && a.inputGain == -15 && !a.isSynced && a.tempo == 240 && a.theme == 6 && a.colour == [200, 255, 255], "everything arrives: \(a)")
-    if let r = await e.measureGeneral() { let l = r.split(separator: "\n"); check(l.count == 19 && l.last == "end -" && !r.contains("NO") && !r.contains("stopped"), "measuring: \(r)") } else { check(false, "no measuring") }
-    for (o, b) in [(0x05, [4]), (0x2C, [20]), (0x30, [0, 0]), (0x38, [80, 0]), (0x03, [2]), (0x04, [3]), (0x20, [7]), (0xD4, [101]), (0xD5, [0x26]), (0xD6, [31]), (0xD7, [1]), (0xDA, [0]), (0xDD, [4]), (0xDE, [0]), (0xE0, [1]), (0xE1, [39]), (0x0B, [1])] as [(Int, [UInt8])] {
+    check(a == e.generalSettings && a.usb == 2 && a.usbLevel == 100 && a.right == 2 && all[0xDD] == 5 && !a.isTunerMuted && a.inputGain == -15 && a.isSynced && a.tempo == 120 && a.theme == 6 && a.colour == [200, 255, 255], "everything arrives: \(a)")
+    for (o, b) in [(0x05, [4]), (0x2C, [20]), (0x30, [0, 0]), (0x38, [80, 0]), (0x03, [2]), (0x04, [3]), (0x20, [7]), (0xD4, [101]), (0xD5, [0x26]), (0xD6, [31]), (0xD7, [1]), (0xDA, [0]), (0xDD, [4]), (0xDE, [0]), (0xE0, [0xB1]), (0xE1, [100]), (0x0B, [1])] as [(Int, [UInt8])] {
         check(!Outgoing.isAllowed(SysEx.pack(Change.general(offset: o, bytes: b).frame.bytes)), "not allowed in that memory: \(o) \(b)")
     }
     e.stop(); await link.close()

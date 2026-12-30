@@ -1,6 +1,3 @@
-#if os(macOS)
-import AppKit
-#endif
 import SwiftUI
 import TankCore
 
@@ -9,7 +6,6 @@ struct GeneralPage: View {
     @ObservedObject var session: Session
     let editor: Editor
     @State private var band = 0
-    @State private var measured = false
     @Environment(\.unit) private var u
     @Environment(\.device) private var device
     @Environment(\.isTall) private var isTall
@@ -22,33 +18,22 @@ struct GeneralPage: View {
                     Quiet(t("gen.follows") + (device == .phone ? " " + t("gen.hold") : ""))
                     if isTall {
                         equalizer(g, t).frame(minHeight: 320 * u, maxHeight: 560 * u)
-                        Group { usb(g, t); Across(spacing: 10) { right(g, t); tails(g, t); mute(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); theme(g, t) } }.fixedSize(horizontal: false, vertical: true)
-                    } else if device == .phone { equalizer(g, t); usb(g, t); right(g, t); tails(g, t); tempo(g, t); input(g, t); lamps(g, t); theme(g, t); mute(g, t) } else {
+                        Group { usb(g, t); Across(spacing: 10) { right(g, t); mute(g, t) }; Across(spacing: 10) { tempo(g, t); input(g, t) }; Across(spacing: 10) { lamps(g, t); theme(g, t) } }.fixedSize(horizontal: false, vertical: true)
+                    } else if device == .phone { equalizer(g, t); usb(g, t); right(g, t); tempo(g, t); input(g, t); lamps(g, t); theme(g, t); mute(g, t) } else {
                         // In a low window the page scrolls, rather than pushing the menu out of view.
                         ViewThatFits(in: .vertical) { wide(g, t); ScrollView { wide(g, t) } }
                     }
                     // What the pedal has but this app cannot reach, so nobody keeps looking for it.
-                    HStack { Quiet(t("gen.pedalOnly")); Spacer(); Button { measure() } label: { Text(measured ? t("gen.measured") : t("gen.measure")).padding(.horizontal, 10 * u) }.buttonStyle(Part(isChosen: true, height: 24)).fixedSize().disabled(!session.isReady) }
+                    Quiet(t("gen.pedalOnly"))
                 }
             } else { Text(t("gen.none")).fixedSize(horizontal: false, vertical: true) }
-        }
-    }
-
-    /// Only in this test version.
-    private func measure() {
-        Task {
-            guard let r = await editor.measureGeneral() else { return }
-            #if os(macOS)
-            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(r, forType: .string)
-            #endif
-            measured = true
         }
     }
 
     private func wide(_ g: GeneralSettings, _ t: Texts) -> some View {
         HStack(alignment: .top, spacing: 12 * u) {
             VStack(spacing: 10 * u) { equalizer(g, t); Across(spacing: 10) { tempo(g, t); input(g, t) }.fixedSize(horizontal: false, vertical: true) }.frame(minWidth: 480 * u)
-            VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t).frame(width: 174 * u); tails(g, t); mute(g, t).frame(width: 148 * u) }.fixedSize(horizontal: false, vertical: true); Across(spacing: 10) { lamps(g, t); theme(g, t) }.fixedSize(horizontal: false, vertical: true) }
+            VStack(spacing: 10 * u) { usb(g, t); Across(spacing: 10) { right(g, t); mute(g, t) }.fixedSize(horizontal: false, vertical: true); Across(spacing: 10) { lamps(g, t); theme(g, t) }.fixedSize(horizontal: false, vertical: true) }
         }
     }
 
@@ -115,15 +100,9 @@ struct GeneralPage: View {
             }
         }
     }
-    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Setting { Heading(t("gen.right")); choice((0...2).map { t("gen.right\($0)") }, g.right, t, GeneralSettings.rights) { editor.setRight($0) } } }
-    private func tails(_ g: GeneralSettings, _ t: Texts) -> some View { Setting { Heading(t("gen.tails")); choice((0...2).map { t("gen.tails\($0)") }, g.tails, t) { editor.setTails($0) }; if (0...2).contains(g.tails) { Quiet(t("gen.tailsHelp\(g.tails)")) } } }
+    private func right(_ g: GeneralSettings, _ t: Texts) -> some View { Setting { Heading(t("gen.right")); choice((0...2).map { t("gen.right\($0)") }, g.right, t) { editor.setRight($0) } } }
     private func tempo(_ g: GeneralSettings, _ t: Texts) -> some View {
-        Setting {
-            HStack(alignment: .top, spacing: 10 * u) {
-                VStack(alignment: .leading, spacing: 8 * u) { Heading(t("gen.tempo")); if g.tempo != nil { toggle(g.isSynced, t("gen.tempo"), t) { editor.setGlobalSync(!g.isSynced) } } else { state(false, t) }; Quiet(t(g.isSynced ? "gen.tempoOn" : "gen.tempoOff")) }.frame(maxWidth: .infinity, alignment: .leading)
-                if let n = g.tempo { turn("BPM", "\(n)", n, GeneralSettings.tempos.lowerBound, GeneralSettings.tempos.upperBound, of: t("gen.tempo")) { editor.setGlobalTempo($0) }.fixedSize() }
-            }
-        }
+        Setting { Heading(t("gen.tempo")); HStack(spacing: 14 * u) { state(g.isSynced, t); if let n = g.tempo { Text("\(n) BPM").font(Fonts.mono(14 * u)) } }; Quiet(t(g.isSynced ? "gen.tempoOn" : "gen.tempoOff") + " " + t("gen.tempoPedal")) }
     }
     private func input(_ g: GeneralSettings, _ t: Texts) -> some View {
         Setting { HStack(alignment: .top, spacing: 10 * u) { VStack(alignment: .leading, spacing: 8 * u) { Heading(t("gen.input")); Quiet(t("gen.inputHelp")) }.frame(maxWidth: .infinity, alignment: .leading); turn(t("gen.level"), decibel(g.inputGain), g.inputGain, GeneralSettings.inputs.lowerBound, GeneralSettings.inputs.upperBound, normal: 0, of: t("gen.input")) { editor.setInputGain($0) }.fixedSize() } }
@@ -165,13 +144,12 @@ struct GeneralPage: View {
         HStack(spacing: 8 * u) { Circle().fill(on ? Palette.lamp : Palette.lampOff).frame(width: 9 * u, height: 9 * u); Text(t(on ? "on" : "off")).font(Fonts.text(14 * u, .medium)) }
     }
     /// What the pedal is set to, among what it can be set to. A value this app does not know is shown as a number.
-    private func choice(_ names: [String], _ value: Int, _ t: Texts, _ values: [Int]? = nil, _ set: @escaping (Int) -> Void) -> some View {
-        let all = values ?? Array(names.indices)
-        return Flow(gap: 6 * u) {
+    private func choice(_ names: [String], _ value: Int, _ t: Texts, _ set: @escaping (Int) -> Void) -> some View {
+        Flow(gap: 6 * u) {
             ForEach(names.indices, id: \.self) { i in
-                Button { set(all[i]) } label: { Text(names[i]).fixedSize().padding(.horizontal, 10 * u) }.buttonStyle(Part(isChosen: all[i] == value, height: device == .mac ? 28 : nil)).disabled(!session.isReady).accessibilityAddTraits(all[i] == value ? .isSelected : [])
+                Button { set(i) } label: { Text(names[i]).fixedSize().padding(.horizontal, 10 * u) }.buttonStyle(Part(isChosen: i == value, height: device == .mac ? 28 : nil)).disabled(!session.isReady).accessibilityAddTraits(i == value ? .isSelected : [])
             }
-            if !all.contains(value) { Text(t("unknown.n", value)).font(Fonts.text(13 * u, .medium)).lineLimit(1).fixedSize().padding(.horizontal, 10 * u).frame(height: 28 * u).foregroundColor(Palette.back).background(RoundedRectangle(cornerRadius: 7 * u).fill(Palette.ink)) }
+            if !names.indices.contains(value) { Text(t("unknown.n", value)).font(Fonts.text(13 * u, .medium)).lineLimit(1).fixedSize().padding(.horizontal, 10 * u).frame(height: 28 * u).foregroundColor(Palette.back).background(RoundedRectangle(cornerRadius: 7 * u).fill(Palette.ink)) }
         }
     }
 }

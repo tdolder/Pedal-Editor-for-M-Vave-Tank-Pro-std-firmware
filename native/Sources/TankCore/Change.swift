@@ -94,11 +94,7 @@ public enum Outgoing {
         case 0xD4: return d.count == 1 && d[0] <= 100
         case 0xD6: return d.count == 1 && d[0] <= 30
         case 0xD7: return d.count == 3
-        case 0xDD where d.count == 3: return GeneralSettings.rights.contains(Int(d[0])) && d[1] == 0x54 && d[2] == 0x4C
-        case 0xE0 where d.count == 2: return (d[0] == 0xB0 || d[0] == 0xB1) && GeneralSettings.tempos.contains(Int(d[1]))
-        case 0xDD: return d.count == 1 && GeneralSettings.rights.contains(Int(d[0]))
-        case 0xE0: return d == [0xB0] || d == [0xB1]
-        case 0xE1: return d.count == 1 && GeneralSettings.tempos.contains(Int(d[0]))
+        case 0xDD: return d.count == 1 && GeneralSettings.kept.contains(d[0])
         default: break
         }
         if (Controllers.start..<(Controllers.start + Controllers.size)).contains(offset) {
