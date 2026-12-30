@@ -90,6 +90,7 @@ await section("general settings are read from the right places") {
     e.setUSB(2); e.setUSB(9); e.setUSBLevel(140); e.setRight(5); e.setRight(4); e.setTails(2); e.setTunerMuted(false); e.setInputGain(-40); e.setGlobalSync(false); e.setGlobalTempo(300); e.setTheme(6); e.setTheme(7); e.setColour(0, 200); e.setColour(2, 300); await e.player.flush()
     let all = try await link.general(), a = GeneralSettings(all)!
     check(a == e.generalSettings && a.usb == 2 && a.usbLevel == 100 && a.right == 5 && a.tails == 2 && !a.isTunerMuted && a.inputGain == -15 && !a.isSynced && a.tempo == 240 && a.theme == 6 && a.colour == [200, 255, 255], "everything arrives: \(a)")
+    if let r = await e.measureGeneral() { let l = r.split(separator: "\n"); check(l.count == 19 && l.last == "end -" && !r.contains("NO") && !r.contains("stopped"), "measuring: \(r)") } else { check(false, "no measuring") }
     for (o, b) in [(0x05, [4]), (0x2C, [20]), (0x30, [0, 0]), (0x38, [80, 0]), (0x03, [2]), (0x04, [3]), (0x20, [7]), (0xD4, [101]), (0xD5, [0x26]), (0xD6, [31]), (0xD7, [1]), (0xDA, [0]), (0xDD, [4]), (0xDE, [0]), (0xE0, [1]), (0xE1, [39]), (0x0B, [1])] as [(Int, [UInt8])] {
         check(!Outgoing.isAllowed(SysEx.pack(Change.general(offset: o, bytes: b).frame.bytes)), "not allowed in that memory: \(o) \(b)")
     }

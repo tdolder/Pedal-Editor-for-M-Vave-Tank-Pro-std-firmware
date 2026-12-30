@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 import TankCore
 
@@ -6,6 +9,7 @@ struct GeneralPage: View {
     @ObservedObject var session: Session
     let editor: Editor
     @State private var band = 0
+    @State private var measured = false
     @Environment(\.unit) private var u
     @Environment(\.device) private var device
     @Environment(\.isTall) private var isTall
@@ -24,9 +28,20 @@ struct GeneralPage: View {
                         ViewThatFits(in: .vertical) { wide(g, t); ScrollView { wide(g, t) } }
                     }
                     // What the pedal has but this app cannot reach, so nobody keeps looking for it.
-                    Quiet(t("gen.pedalOnly"))
+                    HStack { Quiet(t("gen.pedalOnly")); Spacer(); Button { measure() } label: { Text(measured ? t("gen.measured") : t("gen.measure")).padding(.horizontal, 10 * u) }.buttonStyle(Part(isChosen: true, height: 24)).fixedSize().disabled(!session.isReady) }
                 }
             } else { Text(t("gen.none")).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    /// Only in this test version.
+    private func measure() {
+        Task {
+            guard let r = await editor.measureGeneral() else { return }
+            #if os(macOS)
+            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(r, forType: .string)
+            #endif
+            measured = true
         }
     }
 
