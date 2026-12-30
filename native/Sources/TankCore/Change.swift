@@ -9,6 +9,8 @@ public enum Change: Equatable, Sendable {
     case commit
     /// The volume and the own tempo of the drums, which have no controller; known for firmware 40 only.
     case drumVolume(Int), drumTempo(Int)
+    /// A part of the general settings, by its place there; for now only the final EQ.
+    case general(offset: Int, bytes: [UInt8])
     /// What one of the controllers 50 to 99 turns: block, model and setting, or three zeros for nothing.
     case controller(Int, [UInt8])
     /// A model of your own goes to the pedal in parts, is made to sound, and is then kept in a slot.
@@ -27,6 +29,7 @@ public enum Change: Equatable, Sendable {
         case .commit: (offset, bytes) = (0xF000_0000, [])
         case let .drumVolume(v): (offset, bytes) = (0x2000_0016, [UInt8(clamping: v)])
         case let .drumTempo(v): (offset, bytes) = (0x2000_0018, [UInt8(clamping: v)])
+        case let .general(o, b): (offset, bytes) = (0x2000_0000 + UInt32(truncatingIfNeeded: o), b)
         case let .controller(i, b): (offset, bytes) = (UInt32(truncatingIfNeeded: Controllers.start + i * 3), b)
         case let .modelPart(o, b): (area, offset, bytes) = (5, UInt32(truncatingIfNeeded: o), b)
         case let .hearModel(s): (area, offset, bytes) = (5, 0xA000_0000, [s.hear])
@@ -80,6 +83,13 @@ public enum Outgoing {
         if offset == 0xF000_0000 { return d.isEmpty }
         if offset == 0x2000_0016 { return d.count == 1 && d[0] <= 100 }
         if offset == 0x2000_0018 { return d.count == 1 && (40...240).contains(d[0]) }
+        switch offset - 0x2000_0000 {
+        case 0x28...0x2B: return d.count == 1 && GeneralSettings.qs.contains(Int(d[0]))
+        case 0x2C...0x2F: return d.count == 1 && GeneralSettings.gains.contains(Int(Int8(bitPattern: d[0])))
+        case 0x30, 0x32, 0x34, 0x36: return d.count == 2 && GeneralSettings.frequencies.contains(Int(d[0]) | Int(d[1]) << 8)
+        case 0x3C: return d == [0] || d == [1]
+        default: break
+        }
         if (Controllers.start..<(Controllers.start + Controllers.size)).contains(offset) {
             guard (offset - Controllers.start) % 3 == 0, d.count == 3, let b = Block(rawValue: Int(d[0])), Int(d[1]) < Catalog.standard.count(b) else { return false }
             return Int(d[2]) < Catalog.standard.settings(b, model: Int(d[1])).count

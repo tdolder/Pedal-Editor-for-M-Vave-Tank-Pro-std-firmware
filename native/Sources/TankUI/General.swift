@@ -1,7 +1,7 @@
 import SwiftUI
 import TankCore
 
-/// The settings of the pedal itself. The page follows the pedal; changing them here comes later.
+/// The settings of the pedal itself. The page follows the pedal; the equalizer can be set here, the rest comes later.
 struct GeneralPage: View {
     @ObservedObject var session: Session
     let editor: Editor
@@ -39,7 +39,7 @@ struct GeneralPage: View {
         // The EQ screen of the pedal has no cuts, so they only show when one is set.
         let b = g.bands[band], hasCuts = g.lowCut != nil || g.highCut != nil
         return Card {
-            HStack { Heading(t("gen.eq")); Spacer(); state(g.isEQOn, t) }
+            HStack { Heading(t("gen.eq")); Spacer(); Button { editor.setEQ(!g.isEQOn) } label: { state(g.isEQOn, t).padding(.horizontal, 12 * u).frame(height: (device.button - 2) * u).overlay(Capsule().strokeBorder(Palette.line)).contentShape(Capsule()) }.buttonStyle(.plain).disabled(!session.isReady).accessibilityLabel(t("onoff", t("gen.eq"))).accessibilityValue(t(g.isEQOn ? "on" : "off")) }
             Quiet(t("gen.eqHelp") + (g.isEQOn ? "" : " " + t("gen.eqOff")))
             VStack(spacing: 12 * u) {
                 Curve(settings: g, chosen: band).frame(minHeight: (device == .phone ? 120 : 76) * u, maxHeight: device == .phone ? 170 * u : .infinity)
@@ -47,9 +47,9 @@ struct GeneralPage: View {
                     ForEach(0..<4, id: \.self) { n in Button { band = n } label: { Text(t("gen.band", n + 1)).frame(maxWidth: .infinity) }.buttonStyle(Part(isChosen: n == band)).accessibilityAddTraits(n == band ? .isSelected : []) }
                 }
                 HStack(alignment: .top, spacing: 0) {
-                    dial(t("gen.freq"), hertz(b.frequency, t), place(b.frequency, 20, 20000))
-                    dial(t("gen.gain"), decibel(b.gain), Double(b.gain + 20) / 40)
-                    dial("Q", String(format: "%.1f", b.q).replacingOccurrences(of: ".", with: t("decimal")), place(Int(b.q * 10), 1, 100))
+                    turn(t("gen.freq"), hertz(b.frequency, t), step(b.frequency), 0, Self.steps) { editor.setFrequency(band, hertz(at: $0)) }
+                    turn(t("gen.gain"), decibel(b.gain), b.gain, GeneralSettings.gains.lowerBound, GeneralSettings.gains.upperBound, normal: 0) { editor.setGain(band, $0) }
+                    turn("Q", String(format: "%.1f", b.q).replacingOccurrences(of: ".", with: t("decimal")), Int((b.q * 10).rounded()), GeneralSettings.qs.lowerBound, 50, normal: 7) { editor.setQ(band, $0) }
                     if device != .phone, hasCuts { cuts(g, t) }
                 }
                 if device == .phone, hasCuts { HStack(alignment: .top, spacing: 0) { cuts(g, t) } }
@@ -72,6 +72,21 @@ struct GeneralPage: View {
             Text(shown).font(Fonts.mono(13 * u)).lineLimit(1).fixedSize().frame(height: 18 * u); Text(name).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).lineLimit(1).fixedSize().frame(height: 16 * u)
         }
         .frame(maxWidth: .infinity).accessibilityElement(children: .ignore).accessibilityLabel(name).accessibilityValue(shown)
+    }
+
+    /// Frequencies lie on the dial as they do in the drawing: every octave takes the same turn.
+    private static let steps = 200
+    private func step(_ hz: Int) -> Int { Int((place(hz, 20, 20000) * Double(Self.steps)).rounded()) }
+    private func hertz(at n: Int) -> Int {
+        let f = 20 * pow(1000, Double(n) / Double(Self.steps)), r = f < 100 ? 1.0 : f < 1000 ? 10 : 100
+        return Int((f / r).rounded() * r)
+    }
+    private func turn(_ name: String, _ shown: String, _ v: Int, _ low: Int, _ high: Int, normal: Int? = nil, _ set: @escaping (Int) -> Void) -> some View {
+        VStack(spacing: 0) {
+            TurnDial(label: name, shown: shown, value: v, low: low, high: high, normal: normal, size: 66 * u, set: { n, _ in set(n) }) { editor.isTurning = $0 }
+            Text(shown).font(Fonts.mono(13 * u)).lineLimit(1).fixedSize().frame(height: 18 * u); Text(name).font(Fonts.text(12 * u)).foregroundColor(Palette.soft).lineLimit(1).fixedSize().frame(height: 16 * u)
+        }
+        .frame(maxWidth: .infinity).disabled(!session.isReady).id("\(name)\(band)")
     }
 
     private func usb(_ g: GeneralSettings, _ t: Texts) -> some View {

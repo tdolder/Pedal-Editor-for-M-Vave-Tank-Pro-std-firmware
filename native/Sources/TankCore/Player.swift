@@ -13,7 +13,7 @@ import Foundation
     }
     /// Places in the 16 bytes of settings.
     private enum At { static let loopLevel = 0, place = 2, auto = 3, recordLevel = 4, loopDrums = 5, volume = 8, tempo = 10, pattern = 14, sync = 15 }
-    private enum Step { case control(Control), setting(Change) }
+    enum Step { case control(Control), setting(Change) }
 
     public private(set) var settings: [UInt8]
     /// Empty until they are read, when the drums are opened for the first time.
@@ -145,12 +145,13 @@ import Foundation
     }
 
     /// Of a dial or a choice only the last position counts, but every press of a button does.
-    private func put(_ s: Step) {
+    func put(_ s: Step) {
         guard let link else { return }
         func kind(_ s: Step) -> Int? {
             switch s {
             case let .control(c): return [12, 15, 16, 17, 40, 41, 42].contains(c.number) ? nil : Int(c.number)
             case .setting(.drumVolume): return 200
+            case let .setting(.general(o, _)): return 300 + o
             case .setting: return 201
             }
         }
@@ -168,6 +169,7 @@ import Foundation
             pump = nil
         }
     }
+    var isSending: Bool { !queue.isEmpty || pump != nil }
     public func flush() async { while let p = pump { await p.value } }
 
     private func read() async throws {

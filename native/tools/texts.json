@@ -56,7 +56,7 @@
     "air.failed": "The pedal was found, but Bluetooth could not connect to it.",
     "air.otherKind": "The pedal does not offer editing over Bluetooth in the way this app knows ({0}).",
     "general": "General",
-    "gen.follows": "These settings hold for all presets. The page follows your pedal; you cannot change them here yet.",
+    "gen.follows": "These settings hold for all presets. The page follows your pedal. You can set the final EQ here; the rest only shows for now. Use GLOBAL SAVE on the pedal to keep changes after switching off.",
     "gen.none": "Connect your pedal to see its general settings.",
     "gen.fw": "This app does not know where firmware {0} keeps its general settings.",
     "gen.eq": "Final EQ (EQ)",
@@ -99,8 +99,9 @@
     "gen.input": "Input (IN LEVEL)",
     "gen.inputHelp": "How loud your guitar goes into the pedal.",
     "gen.theme": "This is the light of the active preset. The other lights and the pedal's screen follow THEME: {0}.",
-    "gen.eqOff": "Footswitch C turns it on, on the EQ screen of the pedal.",
-    "gen.right2": "No cab"
+    "gen.eqOff": "You only hear it when it is on.",
+    "gen.right2": "No cab",
+    "gen.fwSet": "The general settings can only be changed with firmware 40."
   },
   "nl": {
     "trial.text": "Na het verbinden worden alle presets gelezen. Aanpassingen hoor je meteen, maar ze worden pas bewaard als je op Opslaan klikt. Vóór de eerste keer opslaan komt er een back-up bij je downloads. Een back-up terugzetten en een eigen capture of IR laden vervangen iets op het pedaal; wat er stond wordt eerst bewaard.",
@@ -159,7 +160,7 @@
     "air.failed": "Het pedaal is gevonden, maar verbinden via Bluetooth lukte niet.",
     "air.otherKind": "Het pedaal biedt via Bluetooth geen bewerking aan op de manier die deze app kent ({0}).",
     "general": "Algemeen",
-    "gen.follows": "Deze instellingen gelden voor alle presets. De pagina volgt je pedaal; aanpassen kan hier nog niet.",
+    "gen.follows": "Deze instellingen gelden voor alle presets. De pagina volgt je pedaal. De eind-EQ stel je hier in; de rest kun je nu alleen bekijken. Gebruik GLOBAL SAVE op het pedaal om wijzigingen na uitschakelen te bewaren.",
     "gen.none": "Verbind je pedaal om de algemene instellingen te zien.",
     "gen.fw": "Deze app weet niet waar firmware {0} de algemene instellingen bewaart.",
     "gen.eq": "Eind-EQ (EQ)",
@@ -202,7 +203,8 @@
     "gen.input": "Ingang (IN LEVEL)",
     "gen.inputHelp": "Hoe hard je gitaar het pedaal in gaat.",
     "gen.theme": "Dit is het lampje van de actieve preset. De andere lampjes en het pedaalscherm volgen THEME: {0}.",
-    "gen.eqOff": "Aanzetten doe je met voetschakelaar C, op het EQ-scherm van het pedaal.",
-    "gen.right2": "Zonder cab"
+    "gen.eqOff": "Je hoort hem pas als hij aan staat.",
+    "gen.right2": "Zonder cab",
+    "gen.fwSet": "De algemene instellingen kun je alleen aanpassen met firmware 40."
   }
 }

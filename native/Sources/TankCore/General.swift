@@ -1,7 +1,7 @@
 import Foundation
 
 /// The settings that hold for the whole pedal, whatever the preset. The places were found by mvave-re on firmware 38 (MIT, see THIRD-PARTY-NOTICES.md).
-/// For now this app only shows them.
+/// For now this app only changes the equalizer; the rest it shows.
 public struct GeneralSettings: Equatable, Sendable {
     public struct Band: Equatable, Sendable {
         public let frequency: Int, gain: Int, q: Double
@@ -27,6 +27,9 @@ public struct GeneralSettings: Equatable, Sendable {
     /// The colours of the pedal's screen, by number and as the pedal calls them.
     public let theme: Int
     public static let themes = ["PURPLE", "ORANGE", "RED", "BLUE", "PINK", "GOLDEN", "CYAN"]
+
+    /// What this app sets at most, in Hz, dB and tenths. The dials of the pedal seem to go a bit further.
+    public static let frequencies = 20...20000, gains = -15...15, qs = 3...100
 
     /// Nil when the settings are not there, as in the sample data.
     public init?(_ b: [UInt8]) {
@@ -57,8 +60,25 @@ extension Editor {
     public var generalSettings: GeneralSettings? { GeneralSettings(general) }
     /// Looks for changes in the general settings, while they are on screen.
     public func pollGeneral() async throws {
-        guard let link, !isLocked, canWrite else { return }
-        let g = try await link.general()
-        if !isLocked, g != general { general = g; onChange() }
+        guard let link, !isLocked, canWrite, !isTurning, !player.isSending else { return }
+        let r = generalChanges, g = try await link.general()
+        // The pedal may need a moment to report your own change.
+        if !isLocked, r == generalChanges, !player.isSending, Date().timeIntervalSince(generalChanged) > 1, g != general { general = g; onChange() }
+    }
+
+    // Heard at once when the pedal follows; kept only after GLOBAL SAVE on the pedal.
+    public func setEQ(_ on: Bool) { setGeneral(0x3C, [on ? 1 : 0]) }
+    public func setFrequency(_ band: Int, _ hz: Int) { let v = limit(hz, GeneralSettings.frequencies); setGeneral(0x30 + band * 2, [UInt8(v & 255), UInt8(v >> 8)]) }
+    public func setGain(_ band: Int, _ db: Int) { setGeneral(0x2C + band, [UInt8(bitPattern: Int8(limit(db, GeneralSettings.gains)))]) }
+    /// In tenths.
+    public func setQ(_ band: Int, _ q: Int) { setGeneral(0x28 + band, [UInt8(limit(q, GeneralSettings.qs))]) }
+
+    private func limit(_ v: Int, _ r: ClosedRange<Int>) -> Int { min(r.upperBound, max(r.lowerBound, v)) }
+    private func setGeneral(_ o: Int, _ b: [UInt8]) {
+        guard !isLocked, generalSettings != nil else { return }
+        if link != nil, firmware != PedalLink.newest { return say { $0("gen.fwSet") } }
+        if Array(general[o..<(o + b.count)]) == b { return }
+        general.replaceSubrange(o..<(o + b.count), with: b); generalChanges += 1; generalChanged = Date()
+        player.put(.setting(.general(offset: o, bytes: b))); onChange()
     }
 }

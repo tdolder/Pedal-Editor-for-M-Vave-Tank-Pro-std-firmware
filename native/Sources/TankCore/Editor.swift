@@ -61,6 +61,8 @@ public func describe(_ error: Error) -> Message {
     /// Sample data, or a backup that was opened without a pedal.
     let isSample: Bool
     var general: [UInt8]
+    /// Your own changes to them.
+    var generalChanges = 0, generalChanged = Date.distantPast
     private var current: [UInt8]            // the edit buffer of the pedal
     private var later: [Int: UInt8] = [:]   // changes the pedal only takes when saving, such as the name
     private var history: [Version] = []

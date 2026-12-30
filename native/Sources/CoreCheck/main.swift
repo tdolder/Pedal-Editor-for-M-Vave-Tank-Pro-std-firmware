@@ -82,7 +82,11 @@ await section("general settings are read from the right places") {
     check(g.usb == 0 && g.usbLevel == 50 && g.right == 0 && g.tails == 2 && !g.isTunerMuted && g.colour == [0x12, 0xFF, 0] && g.inputGain == 0 && !g.isSynced && g.tempo == 80, "\(g)"); for f in [20.0, 750, 20000] { check(abs(g.response(at: f)) < 1e-9, "flat at \(f)") }
     b[0x2D] = 0xFA; b[0x38] = 80; let h = GeneralSettings(b)!; check(h.bands[1].gain == -6 && h.lowCut == 80 && abs(h.response(at: 750) + 6) < 0.05 && abs(h.response(at: 80) + 3) < 0.3, "\(h.response(at: 750)) \(h.response(at: 80))")
     let d = SimulatedPedal(x.pedal), link = PedalLink(d); await link.open(); let e = Editor(saved: try await link.presets(), general: try await link.general(), firmware: try await link.firmware(), link: link); d.set()
-    d.turnGeneral(5, 3); try await e.pollGeneral(); check(e.generalSettings?.usb == 3 && d.asked.allSatisfy { $0.command == 0x23 }, "follows and never writes"); e.stop(); await link.close()
+    d.turnGeneral(5, 3); try await e.pollGeneral(); check(e.generalSettings?.usb == 3 && d.asked.allSatisfy { $0.command == 0x23 }, "follows and never writes")
+    e.setEQ(true); for v in 1...5 { e.setGain(1, -v) }; e.setGain(2, 99); e.setFrequency(3, 5000); e.setQ(0, 12); await e.player.flush(); let kept = try await link.general(), s = GeneralSettings(kept)!
+    check(s.isEQOn && s.bands.map(\.gain) == [0, -5, 15, 0] && s.bands[3].frequency == 5000 && s.bands[0].q == 1.2 && s == e.generalSettings, "the equalizer arrives: \(s.bands)")
+    check(!Outgoing.isAllowed(SysEx.pack(Change.general(offset: 0x05, bytes: [1]).frame.bytes)) && !Outgoing.isAllowed(SysEx.pack(Change.general(offset: 0x2C, bytes: [20]).frame.bytes)) && !Outgoing.isAllowed(SysEx.pack(Change.general(offset: 0x30, bytes: [0, 0]).frame.bytes)), "nothing else in that memory")
+    e.stop(); await link.close()
 }
 /// The simulated pedal behind Bluetooth: the messages go through the air in pieces and are put together at the other end.
 final class ThroughTheAir: PedalTransport, @unchecked Sendable {
