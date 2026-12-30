@@ -87,7 +87,7 @@ import XCTest
         if isPad {
             for side in ["portrait", "landscape"] {
                 XCUIDevice.shared.orientation = side == "portrait" ? .portrait : .landscapeLeft; Thread.sleep(forTimeInterval: 1.5)
-                for page in ["Klank", "Captures en IR's", "Drums", "Looper", "Tuner", "MIDI", "Bediening", "Algemeen", "Beheer", "Podium"] { app.buttons[page].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.6); shot("\(side)-\(page.prefix(6))") }
+                for page in ["Klank", "Captures en IR's", "Drums", "Looper", "Tuner", "MIDI", "Bediening", "Global", "Beheer", "Podium"] { app.buttons[page].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.6); shot("\(side)-\(page.prefix(6))") }
                 app.buttons["Klank"].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.5)
             }
             return
@@ -100,7 +100,7 @@ import XCTest
         bar("stage"); shot("stage"); XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 1.5); shot("stage-lying")
         app.buttons["Sluit"].tap(); Thread.sleep(forTimeInterval: 1.5); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1); shot("after-stage")
         bar("more"); shot("more")
-        for page in ["Bediening", "Captures en IR's", "MIDI", "Algemeen", "Beheer"] {
+        for page in ["Bediening", "Captures en IR's", "MIDI", "Global", "Beheer"] {
             any("label BEGINSWITH \"\(page)\" AND elementType == 9").tap(); Thread.sleep(forTimeInterval: 0.6); shot("more-\(page.prefix(6))")
             if page == "Bediening" {
                 app.swipeUp(); Thread.sleep(forTimeInterval: 0.8); shot("more-Bedien-2")
@@ -114,7 +114,7 @@ import XCTest
     /// Swiping over a dial of the equalizer scrolls; only after holding it does it turn.
     func testGeneral() throws {
         try XCTSkipIf(isPad); start()
-        any("identifier == 'bar.more'").tap(); Thread.sleep(forTimeInterval: 0.5); any("label BEGINSWITH \"Algemeen\" AND elementType == 9").tap(); Thread.sleep(forTimeInterval: 1)
+        any("identifier == 'bar.more'").tap(); Thread.sleep(forTimeInterval: 0.5); any("label BEGINSWITH \"Global\" AND elementType == 9").tap(); Thread.sleep(forTimeInterval: 1)
         let gain = any("label == 'Sterkte'"); XCTAssertTrue(gain.exists && gain.isHittable, "no dial for the gain"); let was = gain.value as? String, y = gain.frame.minY
         func drag(_ hold: Double, _ dy: Double, _ v: Double) { let p = gain.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)); p.press(forDuration: hold, thenDragTo: p.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: XCUIGestureVelocity(rawValue: v), thenHoldForDuration: 0.1); Thread.sleep(forTimeInterval: 0.8) }
         drag(0, -150, 900); XCTAssertEqual(gain.value as? String, was, "a swipe turned the dial"); XCTAssertLessThan(gain.frame.minY, y - 40, "a swipe over the dial does not scroll")

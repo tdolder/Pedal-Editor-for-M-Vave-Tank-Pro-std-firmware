@@ -160,7 +160,7 @@
     "air.notAllowed": "Deze app mag Bluetooth niet gebruiken. Sta het toe in Instellingen, bij Pedal Editor.",
     "air.failed": "Het pedaal is gevonden, maar verbinden via Bluetooth lukte niet.",
     "air.otherKind": "Het pedaal biedt via Bluetooth geen bewerking aan op de manier die deze app kent ({0}).",
-    "general": "Algemeen",
+    "general": "Global",
     "gen.follows": "Geldt voor alle presets en volgt je pedaal. De eind-EQ stel je hier in, de rest kun je bekijken. GLOBAL SAVE op het pedaal bewaart je wijzigingen.",
     "gen.none": "Verbind je pedaal om de algemene instellingen te zien.",
     "gen.fw": "Deze app weet niet waar firmware {0} de algemene instellingen bewaart.",
